@@ -18,6 +18,7 @@ import { RootDirModal, displayRootDir } from '../components/RootDirPicker.jsx';
 import { DeploymentRow } from '../components/DeploymentRow.jsx';
 import { CommitHistory } from '../components/CommitHistory.jsx';
 import { ApiError } from '../api.js';
+import { LogExport } from '../components/LogExport.jsx';
 import { useServer } from '../context/ServerContext.jsx';
 import { formatBytes, formatDuration, formatRelativeTime, shortSha, githubCommitUrl, publicUrl } from '../lib/format.js';
 
@@ -434,6 +435,7 @@ export function AppDetail() {
             <pre className="custom-scrollbar max-h-[60vh] overflow-y-auto whitespace-pre-wrap break-all rounded-2xl border border-[var(--premium-border)] bg-black/[0.03] p-3 font-mono text-[12px] leading-relaxed text-[var(--text-secondary)] dark:bg-black/40">
               {newestFirst(runtimeLogs[logStream]) || (logStream === 'err' ? 'No errors logged.' : 'No output yet.')}
             </pre>
+            <LogExport appId={id} appName={app.name} />
           </div>
         ) : null}
       </GlassCard>

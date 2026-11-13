@@ -1131,6 +1131,23 @@ function agentRoute(pathname, method, body, query) {
     };
   }
 
+  const logFilesMatch = pathname.match(/^\/api\/apps\/([^/]+)\/logs\/files$/);
+  if (logFilesMatch && method === 'GET') {
+    const day = 24 * 3600 * 1000;
+    const now = Date.now();
+    const iso = (t) => new Date(t).toISOString();
+    return {
+      dir: '/home/ubuntu/.pm2/logs',
+      averageRotationMs: 3 * day,
+      files: [
+        { name: 'app-mock-out__old.log', stream: 'out', size: 10485760, rotated: true, from: null, to: iso(now - 6 * day), modifiedAt: iso(now - 6 * day) },
+        { name: 'app-mock-out__recent.log', stream: 'out', size: 10485760, rotated: true, from: iso(now - 6 * day), to: iso(now - 3 * day), modifiedAt: iso(now - 3 * day) },
+        { name: 'app-mock-out.log', stream: 'out', size: 2048, rotated: false, from: iso(now - 3 * day), to: null, modifiedAt: iso(now) },
+        { name: 'app-mock-error.log', stream: 'err', size: 512, rotated: false, from: null, to: null, modifiedAt: iso(now) },
+      ],
+    };
+  }
+
   const logsMatch = pathname.match(/^\/api\/apps\/([^/]+)\/logs$/);
   if (logsMatch && method === 'GET') {
     const app = findApp(logsMatch[1]);

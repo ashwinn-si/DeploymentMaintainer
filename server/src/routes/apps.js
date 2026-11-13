@@ -27,7 +27,10 @@ import * as pm2Service from '../services/pm2.js';
 import * as system from '../services/system.js';
 import { getCommitsBehind, getCommitWindow, getLatestCommits } from '../services/github.js';
 import { startDeployment, getActiveDeploymentId } from '../services/deployer.js';
-import { queryDate, queryLimit } from '../lib/query.js';
+import { queryDate, queryLimit, queryString } from '../lib/query.js';
+import { logDir, listLogFiles, selectFiles, filterLines, describeRotation } from '../services/runtimeLogs.js';
+
+const MAX_EXPORT_BYTES = 100 * 1024 * 1024;
 
 const envEntrySchema = z.object({ key: z.string(), value: z.string() });
 const stepInputSchema = z.object({
@@ -461,6 +464,65 @@ export function createAppsRouter(config) {
       const text = `(unable to read logs: ${err.message})`;
       res.json({ text, out: text, err: '' });
     }
+  });
+
+  // Rotated log files of the app and the window each covers, so the UI can offer sensible export ranges.
+  router.get('/:id/logs/files', async (req, res) => {
+    const app = await findAppOr404(req.params.id);
+    if (app.kind === 'static') return res.json({ dir: null, files: [], averageRotationMs: null });
+    res.json(await describeRotation(logDir(config), pm2Service.pm2Name(app.name)));
+  });
+
+  // Streams the app's pm2 log files (current + rotated) restricted to [from, to] as a text download.
+  router.get('/:id/logs/export', async (req, res) => {
+    const app = await findAppOr404(req.params.id);
+    if (app.kind === 'static') throw new HttpError(400, 'Static sites have no runtime logs');
+    const from = queryDate(req.query.from, 'from');
+    const to = queryDate(req.query.to, 'to');
+    if (from && to && from > to) throw new HttpError(400, '"from" must be before "to"');
+    const stream = queryString(req.query.stream, 'stream') ?? 'both';
+    if (!['out', 'err', 'both'].includes(stream)) throw new HttpError(400, 'Invalid stream');
+
+    const dir = logDir(config);
+    const pm2Name = pm2Service.pm2Name(app.name);
+    const streams = stream === 'both' ? ['out', 'err'] : [stream];
+    const sections = [];
+    for (const s of streams) sections.push({ stream: s, files: selectFiles(await listLogFiles(dir, pm2Name, s), from, to) });
+    if (sections.every((s) => s.files.length === 0)) throw new HttpError(404, 'No log files found for this app');
+
+    const stamp = (d) => d.toISOString().replace(/[:.]/g, '-');
+    const filename = `${app.name}-logs-${from ? stamp(from) : 'start'}_${to ? stamp(to) : 'now'}.log`;
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Cache-Control', 'no-store');
+
+    let aborted = false;
+    res.on('close', () => { aborted = true; });
+    let bytes = 0;
+    const write = async (text) => {
+      bytes += Buffer.byteLength(text);
+      if (!res.write(text)) await new Promise((resolve) => res.once('drain', resolve));
+    };
+    try {
+      await write(`# ${app.name} runtime logs, ${from ? from.toISOString() : 'beginning'} to ${to ? to.toISOString() : 'now'}\n`);
+      outer: for (const section of sections) {
+        for (const file of section.files) {
+          await write(`# --- ${section.stream === 'out' ? 'stdout' : 'stderr'}: ${file.name} ---\n`);
+          for await (const line of filterLines(file, from, to)) {
+            if (aborted) break outer;
+            if (bytes > MAX_EXPORT_BYTES) {
+              await write(`# --- truncated at ${MAX_EXPORT_BYTES} bytes, narrow the range ---\n`);
+              break outer;
+            }
+            await write(`${line}\n`);
+          }
+        }
+      }
+    } catch (err) {
+      if (!res.headersSent) throw err;
+      await write(`# --- export failed: ${err.message} ---\n`).catch(() => {});
+    }
+    res.end();
   });
 
   router.get('/:id/deployments', async (req, res) => {

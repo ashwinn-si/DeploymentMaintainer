@@ -47,6 +47,8 @@ const fieldSchemas = {
   // Per-app request analytics, read from Nginx access logs in ACCESS_LOG_DIR (see DEPLOYMENT.md 4.11).
   ANALYTICS_ENABLED: boolFromEnv(true),
   ACCESS_LOG_DIR: z.string().min(1).default('/var/log/nginx/deployer'),
+  // Where pm2 writes app logs (and where pm2-logrotate leaves rotated files). Default: $PM2_HOME/logs or ~/.pm2/logs.
+  PM2_LOG_DIR: z.string().min(1).optional(),
   NODE_ENV: z.string().min(1).default('development'),
   GIT_REMOTE_BASE: z.string().min(1).default('https://github.com'),
 };

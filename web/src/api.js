@@ -138,6 +138,10 @@ export function serverApi(serverId) {
       updates: (id) => get(`/apps/${id}/updates`),
       commits: (id) => get(`/apps/${id}/commits`),
       logs: (id, lines = 200) => get(`/apps/${id}/logs${toQuery({ lines })}`),
+      // Rotated pm2 log files and the window each covers (for picking an export range).
+      logFiles: (id) => get(`/apps/${id}/logs/files`),
+      // Returns a text attachment, so callers use downloadFile (lib/download.js).
+      logsExportUrl: (id, { from, to, stream } = {}) => apiUrl(`${base}/apps/${id}/logs/export${toQuery({ from, to, stream })}`),
       deployments: (id, { limit, before } = {}) => get(`/apps/${id}/deployments${toQuery({ limit, before })}`),
     },
     deployments: {

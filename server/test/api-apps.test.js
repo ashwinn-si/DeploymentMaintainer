@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { setupTestServer } from './helpers/testServer.js';
 import { disconnectTestDB, clearTestDB } from './helpers/db.js';
@@ -553,6 +554,60 @@ test('POST /apps/:id/duplicate copies rootDir unless one is given', async () => 
 
     const bad = await agent.post(`/api/apps/${app.id}/duplicate`).send({ name: 'dup-root-bad', branch: 'main', copyEnv: false, rootDir: '../x' });
     assert.equal(bad.status, 400);
+  } finally {
+    await server.cleanup();
+    await clearTestDB();
+  }
+});
+
+test('GET /apps/:id/logs/files and /logs/export pick rotated files by time and filter timestamped lines', async () => {
+  const server = await setupTestServer();
+  try {
+    const { agent, fixture, config } = server;
+    const res0 = await agent.post('/api/apps').send(createAppBody(fixture, { port: config.APP_PORT_START + 92 }));
+    const app = res0.body.app;
+
+    const logDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dm-pm2-logs-'));
+    config.PM2_LOG_DIR = logDir;
+    const write = (name, text, iso) => {
+      const file = path.join(logDir, name);
+      fs.writeFileSync(file, text);
+      fs.utimesSync(file, new Date(iso), new Date(iso));
+    };
+    const pm2Name = `app-${app.name}`;
+    write(`${pm2Name}-out__2026-11-01_00-00-00.log`, '2026-10-31T10:00:00Z old-a\n2026-10-31T11:00:00Z old-b\n', '2026-11-01T00:00:00Z');
+    write(`${pm2Name}-out__2026-11-08_00-00-00.log`, '2026-11-02T10:00:00Z mid-a\n  at stack line\n2026-11-05T10:00:00Z mid-b\n', '2026-11-08T00:00:00Z');
+    write(`${pm2Name}-out.log`, '2026-11-10T10:00:00Z new-a\n', '2026-11-12T00:00:00Z');
+    write(`${pm2Name}-error.log`, '2026-11-11T10:00:00Z boom\n', '2026-11-12T00:00:00Z');
+
+    const files = await agent.get(`/api/apps/${app.id}/logs/files`);
+    assert.equal(files.status, 200);
+    assert.equal(files.body.files.length, 4);
+    assert.equal(files.body.averageRotationMs, 7 * 24 * 3600 * 1000);
+
+    const ranged = await agent.get(`/api/apps/${app.id}/logs/export?stream=out&from=2026-11-02T00:00:00Z&to=2026-11-06T00:00:00Z`);
+    assert.equal(ranged.status, 200);
+    assert.match(ranged.headers['content-disposition'], /attachment; filename=".*\.log"/);
+    assert.match(ranged.text, /mid-a/);
+    assert.match(ranged.text, /at stack line/);
+    assert.match(ranged.text, /mid-b/);
+    assert.doesNotMatch(ranged.text, /old-a|new-a|boom/);
+
+    const narrow = await agent.get(`/api/apps/${app.id}/logs/export?stream=out&from=2026-11-03T00:00:00Z&to=2026-11-06T00:00:00Z`);
+    assert.doesNotMatch(narrow.text, /mid-a|at stack line/);
+    assert.match(narrow.text, /mid-b/);
+
+    const both = await agent.get(`/api/apps/${app.id}/logs/export`);
+    assert.match(both.text, /old-a/);
+    assert.match(both.text, /new-a/);
+    assert.match(both.text, /boom/);
+
+    assert.equal((await agent.get(`/api/apps/${app.id}/logs/export?stream=nope`)).status, 400);
+    assert.equal((await agent.get(`/api/apps/${app.id}/logs/export?from=2026-11-06&to=2026-11-02`)).status, 400);
+    assert.equal((await agent.get(`/api/apps/${app.id}/logs/export?from=garbage`)).status, 400);
+
+    config.PM2_LOG_DIR = path.join(logDir, 'missing');
+    assert.equal((await agent.get(`/api/apps/${app.id}/logs/export`)).status, 404);
   } finally {
     await server.cleanup();
     await clearTestDB();
