@@ -578,7 +578,7 @@ test('GET /apps/:id/logs/files and /logs/export pick rotated files by time and f
     write(`${pm2Name}-out__2026-11-01_00-00-00.log`, '2026-10-31T10:00:00Z old-a\n2026-10-31T11:00:00Z old-b\n', '2026-11-01T00:00:00Z');
     write(`${pm2Name}-out__2026-11-08_00-00-00.log`, '2026-11-02T10:00:00Z mid-a\n  at stack line\n2026-11-05T10:00:00Z mid-b\n', '2026-11-08T00:00:00Z');
     write(`${pm2Name}-out.log`, '2026-11-10T10:00:00Z new-a\n', '2026-11-12T00:00:00Z');
-    write(`${pm2Name}-error.log`, '2026-11-11T10:00:00Z boom\n', '2026-11-12T00:00:00Z');
+    write(`${pm2Name}-error.log`, '2026-11-11 10:00:00 +00:00 boom\n', '2026-11-12T00:00:00Z');
 
     const files = await agent.get(`/api/apps/${app.id}/logs/files`);
     assert.equal(files.status, 200);

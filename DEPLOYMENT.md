@@ -262,7 +262,7 @@ pm2 set pm2-logrotate:max_size 10M
 pm2 set pm2-logrotate:retain 7
 ```
 
-App → Runtime logs → **Export logs** downloads the current and rotated log files for a time range, so `max_size` and `retain` decide how far back an export can reach. Lines are filtered by their own timestamps when the app prints them; otherwise whole files are chosen by when they were rotated. The agent reads `PM2_LOG_DIR` (default `~/.pm2/logs`).
+App → Runtime logs → **Export logs** downloads the current and rotated log files for a time range, so `max_size` and `retain` decide how far back an export can reach. pm2 prefixes every log line with a timestamp (set in the app's ecosystem file on each deploy), and exports filter on it; log lines written before an app's next deploy have no timestamp, so those come as whole files chosen by when they were rotated. The agent reads `PM2_LOG_DIR` (default `~/.pm2/logs`).
 
 ### 4.5 MongoDB
 MongoDB 8.0 (commands for Ubuntu 24.04 "noble"; on 22.04 replace `noble` with `jammy`):

@@ -9,7 +9,7 @@ import zlib from 'node:zlib';
 // <name>-out__<YYYY-MM-DD_HH-mm-ss>.log (optionally .gz) and starts a fresh one, so a rotated file's
 // mtime is the moment it was rotated: it holds the output written between the previous rotation and then.
 const STREAMS = { out: 'out', err: 'error' };
-const TS_RE = /^\[?(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)\]?/;
+const TS_RE = /^\[?(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?: ?(?:Z|[+-]\d{2}:?\d{2}))?)\]?/;
 
 export function logDir(config) {
   return config.PM2_LOG_DIR || path.join(process.env.PM2_HOME || path.join(os.homedir(), '.pm2'), 'logs');

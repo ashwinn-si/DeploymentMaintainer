@@ -4,6 +4,7 @@ import { run, tokenizeCommand } from './shell.js';
 import { appWorkDir } from '../lib/appEnv.js';
 
 const ECOSYSTEM_FILENAME = 'ecosystem.config.cjs';
+export const LOG_DATE_FORMAT = 'YYYY-MM-DDTHH:mm:ss.SSSZ';
 
 export function pm2Name(appName) {
   return `app-${appName}`;
@@ -31,6 +32,8 @@ export async function writeEcosystem(app, { env = {}, binDir, appsDir, startComm
         cwd: appDir,
         env: { ...env, PORT: String(port ?? app.port), PATH: `${pathPrefix}${process.env.PATH ?? ''}` },
         autorestart: true,
+        // Timestamp every log line (ISO 8601 with offset) so the runtime-log export can filter by time.
+        log_date_format: LOG_DATE_FORMAT,
       },
     ],
   };

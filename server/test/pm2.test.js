@@ -84,6 +84,7 @@ test('readEcosystem round-trips what writeEcosystem wrote and returns null for m
   assert.deepEqual(eco.args, ['dist/server.js', '--flag']);
   assert.equal(eco.cwd, path.join(appsDir, 'my-app'));
   assert.equal(eco.env.GREETING, 'hi');
+  assert.equal(eco.log_date_format, pm2Service.LOG_DATE_FORMAT);
   assert.ok(eco.env.PATH.startsWith('/opt/node/bin'));
 
   assert.equal(await pm2Service.readEcosystem(path.join(appsDir, 'nope', 'ecosystem.config.cjs')), null);
