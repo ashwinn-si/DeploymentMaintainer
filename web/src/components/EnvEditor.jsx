@@ -74,6 +74,30 @@ export function EnvEditor({ value = [], onChange }) {
     }
   };
 
+  // Pasting KEY=value text (one or many lines) into a key box fills one row per variable instead of
+  // landing in a single key field. Same-named rows elsewhere are overwritten; an empty row is reused.
+  const handleKeyPaste = (idx, e) => {
+    const text = e.clipboardData?.getData('text') ?? '';
+    if (!text.includes('=')) return;
+    const parsed = parseDotEnv(text).filter((r) => r.key && !/[=\s]/.test(r.key));
+    if (parsed.length === 0) return;
+    e.preventDefault();
+    const current = value[idx];
+    const reuse = !current.key && !current.value;
+    const incoming = new Map(parsed.map((r) => [r.key, r]));
+    const overwritten = value.map((row, i) => {
+      if (i === idx || !incoming.has(row.key)) return row;
+      const replacement = incoming.get(row.key);
+      incoming.delete(row.key);
+      return replacement;
+    });
+    const fresh = [...incoming.values()];
+    const next = overwritten.flatMap((row, i) => (i === idx ? [...(reuse ? [] : [row]), ...fresh] : [row]));
+    setQuery('');
+    onChange(next);
+    toast.success(`Added ${parsed.length} variable${parsed.length === 1 ? '' : 's'}`);
+  };
+
   const applyPaste = () => {
     const parsed = parseDotEnv(pasteText);
     if (parsed.length > 0) {
@@ -125,6 +149,7 @@ export function EnvEditor({ value = [], onChange }) {
                   placeholder="KEY"
                   value={row.key}
                   onChange={(e) => updateRow(idx, { key: e.target.value })}
+                  onPaste={(e) => handleKeyPaste(idx, e)}
                   error={keyError || dupError}
                   className="font-mono"
                 />
