@@ -61,7 +61,7 @@ export function Header({ deploying = false }) {
           <AccountMenu />
         </div>
       </div>
-      <nav aria-label="Primary" className="no-scrollbar flex overflow-x-auto px-2 sm:px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <nav aria-label="Primary" className="flex overflow-x-auto px-2 sm:px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tabs.map((t) => (
           <NavLink key={t.path} to={ctx ? ctx.serverPath(t.path) : t.path} end={t.end} className={tabClass}>
             {t.label}

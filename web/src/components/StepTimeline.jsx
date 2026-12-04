@@ -2,7 +2,7 @@ import { Check, X, Minus, Loader2 } from 'lucide-react';
 
 const DOT_CLASS = {
   pending: 'bg-[var(--neutral-bg)] text-[var(--neutral-fg)]',
-  running: 'bg-[var(--accent)] text-[var(--accent-contrast)]',
+  running: 'bg-[var(--info-fg)] text-white',
   success: 'bg-[var(--success-fg)] text-white',
   failed: 'bg-[var(--danger-fg)] text-white',
   skipped: 'bg-[var(--neutral-bg)] text-[var(--neutral-fg)]',
