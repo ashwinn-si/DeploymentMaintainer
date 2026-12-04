@@ -58,7 +58,7 @@ export function OccupiedPortsModal({ open, onClose, onSelectPort, currentPort })
         {loading ? (
           <Loader label="Loading occupied ports…" />
         ) : error ? (
-          <div className="flex items-center gap-2 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-500 border border-rose-500/20">
+          <div className="flex items-center gap-2 rounded-md bg-[var(--danger-bg)] p-3 text-sm text-[var(--danger-fg)] border border-[var(--danger-fg)]/30">
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -66,8 +66,8 @@ export function OccupiedPortsModal({ open, onClose, onSelectPort, currentPort })
           <>
             {/* Suggested Available Ports */}
             {suggestedAvailable.length > 0 ? (
-              <div className="space-y-2 rounded-2xl border border-teal-500/20 bg-teal-500/10 p-3.5 dark:bg-teal-500/5">
-                <span className="text-xs font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-400">
+              <div className="space-y-2 rounded-lg border border-[var(--success-fg)]/30 bg-[var(--success-bg)] p-3.5">
+                <span className="text-[13px] font-medium text-[var(--success-fg)]">
                   Recommended Available Ports
                 </span>
                 <div className="flex flex-wrap gap-2 pt-1">
@@ -82,10 +82,10 @@ export function OccupiedPortsModal({ open, onClose, onSelectPort, currentPort })
                           onClose?.();
                         }}
                         className={[
-                          'inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-mono text-xs font-semibold transition-all',
+                          'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-mono text-xs font-semibold transition-all',
                           selected
-                            ? 'bg-teal-600 text-white shadow-sm'
-                            : 'surface-inset text-teal-700 dark:text-teal-400 border border-teal-500/30 hover:bg-teal-500/20',
+                            ? 'bg-[var(--success-fg)] text-white'
+                            : 'card-subtle text-[var(--success-fg)] border border-[var(--success-fg)]/30 hover:bg-[var(--success-bg)]',
                         ].join(' ')}
                       >
                         {selected ? <Check className="h-3.5 w-3.5" /> : null}
@@ -99,12 +99,12 @@ export function OccupiedPortsModal({ open, onClose, onSelectPort, currentPort })
 
             {/* Occupied Ports Table / List */}
             <div className="space-y-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              <span className="text-[13px] font-medium text-[var(--text-muted)]">
                 Occupied Ports ({occupiedPorts.length})
               </span>
 
               {occupiedPorts.length === 0 ? (
-                <div className="rounded-2xl border border-[var(--premium-border)] p-4 text-center text-sm text-[var(--text-muted)]">
+                <div className="rounded-lg border border-[var(--border)] p-4 text-center text-sm text-[var(--text-muted)]">
                   No ports currently occupied.
                 </div>
               ) : (
@@ -115,22 +115,22 @@ export function OccupiedPortsModal({ open, onClose, onSelectPort, currentPort })
                       <div
                         key={row.port}
                         className={[
-                          'flex items-center justify-between gap-3 rounded-2xl border p-3 text-sm transition-colors',
+                          'flex items-center justify-between gap-3 rounded-lg border p-3 text-sm transition-colors',
                           row.conflict
-                            ? 'border-rose-500/30 bg-rose-500/10'
+                            ? 'border-[var(--danger-fg)]/30 bg-[var(--danger-bg)]'
                             : isCurrent
-                            ? 'border-[var(--brand)] bg-[var(--brand-soft)]'
-                            : 'border-[var(--premium-border)] bg-base-200',
+                            ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                            : 'border-[var(--border)] bg-[var(--surface-subtle)]',
                         ].join(' ')}
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <span className="flex h-9 w-12 shrink-0 items-center justify-center rounded-xl bg-black/5 dark:bg-white/10 font-mono font-bold text-[var(--text-primary)]">
+                          <span className="flex h-9 w-12 shrink-0 items-center justify-center rounded-md bg-[var(--neutral-bg)] font-mono font-semibold text-[var(--text)]">
                             {row.port}
                           </span>
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="truncate font-semibold text-[var(--text-primary)]">{row.appName}</span>
-                              {row.conflict ? <StatusPill tone="rose">conflict</StatusPill> : null}
+                              <span className="truncate font-semibold text-[var(--text)]">{row.appName}</span>
+                              {row.conflict ? <StatusPill tone="danger">conflict</StatusPill> : null}
                             </div>
                             <p className="truncate text-xs text-[var(--text-muted)]">
                               {row.repoFullName} @ {row.branch} {row.path ? `· ${row.path}` : ''}
@@ -139,7 +139,7 @@ export function OccupiedPortsModal({ open, onClose, onSelectPort, currentPort })
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          <StatusPill tone={row.pm2Status === 'online' ? 'teal' : row.pm2Status === 'errored' ? 'rose' : 'amber'}>
+                          <StatusPill tone={row.pm2Status === 'online' ? 'success' : row.pm2Status === 'errored' ? 'danger' : 'warning'}>
                             {row.pm2Status || 'occupied'}
                           </StatusPill>
                           <Button

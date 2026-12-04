@@ -7,8 +7,8 @@ import { formatRelativeTime, shortSha, githubCommitUrl } from '../lib/format.js'
 function Divider({ children }) {
   return (
     <div className="flex items-center gap-3 pt-2">
-      <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">{children}</span>
-      <span className="h-px flex-1 bg-[var(--premium-border)]" />
+      <span className="text-[13px] font-medium text-[var(--text-muted)]">{children}</span>
+      <span className="h-px flex-1 bg-[var(--border)]" />
     </div>
   );
 }
@@ -16,10 +16,10 @@ function Divider({ children }) {
 function DeploymentBadge({ deployment }) {
   if (!deployment) return null;
   if (deployment.status === 'success') {
-    return <StatusPill tone="teal">deployed #{deployment.number}</StatusPill>;
+    return <StatusPill tone="success">deployed #{deployment.number}</StatusPill>;
   }
   if (deployment.status === 'failed') {
-    return <StatusPill tone="rose">failed #{deployment.number}</StatusPill>;
+    return <StatusPill tone="danger">failed #{deployment.number}</StatusPill>;
   }
   const { tone, pulse } = statusTone(deployment.status);
   // Queued/running/cancelled deployments aren't a result yet: show the state, not "deployed".
@@ -35,19 +35,19 @@ function CommitRow({ commit, repoFullName, live = false, notDeployed = false }) 
   return (
     <div
       className={[
-        'surface-inset flex flex-col gap-2 rounded-2xl border p-3 sm:flex-row sm:items-center sm:justify-between',
-        live ? 'border-teal-500/40 bg-teal-500/5' : 'border-[var(--premium-border)]',
+        'flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between',
+        live ? 'border-[var(--success-fg)]/30 bg-[var(--success-bg)]' : 'border-[var(--border)] bg-[var(--surface)]',
       ].join(' ')}
     >
       <div className="flex min-w-0 items-start gap-3">
-        <GitCommit className={['mt-0.5 h-4 w-4 shrink-0', live ? 'text-teal-600 dark:text-teal-400' : 'text-[var(--text-muted)]'].join(' ')} />
+        <GitCommit className={['mt-0.5 h-4 w-4 shrink-0', live ? 'text-[var(--success-fg)]' : 'text-[var(--text-muted)]'].join(' ')} />
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-[var(--text-primary)]" title={commit.message}>
+          <p className="truncate text-sm font-medium text-[var(--text)]" title={commit.message}>
             {commit.message || '(no message)'}
           </p>
           <p className="truncate text-xs text-[var(--text-muted)]">
             {url ? (
-              <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono text-[var(--brand)] hover:underline">
+              <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono text-[var(--accent)] hover:underline">
                 {shortSha(commit.sha)}
                 <ExternalLink className="h-3 w-3" />
               </a>
@@ -61,7 +61,7 @@ function CommitRow({ commit, repoFullName, live = false, notDeployed = false }) 
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         {live ? (
-          <span className="rounded-full bg-teal-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-400">Live</span>
+          <span className="rounded-full bg-[var(--success-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--success-fg)]">Live</span>
         ) : null}
         <DeploymentBadge deployment={commit.deployment} />
         {notDeployed && !commit.deployment ? <span className="text-[11px] text-[var(--text-muted)]">not deployed</span> : null}
@@ -72,7 +72,7 @@ function CommitRow({ commit, repoFullName, live = false, notDeployed = false }) 
 
 export function CommitHistory({ data, loading, error, repoFullName, branch }) {
   if (error) {
-    return <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>;
+    return <p className="text-sm text-[var(--danger-fg)]">{error}</p>;
   }
   if (!data) {
     return loading ? <Loader label="Loading commits…" /> : null;
@@ -92,7 +92,7 @@ export function CommitHistory({ data, loading, error, repoFullName, branch }) {
         <p className="text-sm text-[var(--text-secondary)]">Not deployed yet — latest commits on {branch}</p>
       ) : null}
       {data.missing ? (
-        <p className="text-sm text-amber-700 dark:text-amber-400">
+        <p className="text-sm text-[var(--warning-fg)]">
           The deployed commit no longer exists on GitHub (force-push?) — showing the latest commits
         </p>
       ) : null}

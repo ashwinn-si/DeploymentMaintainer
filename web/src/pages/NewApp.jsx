@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { PlusCircle, Plug, Server, FileCode2, Package, Sparkles, AlertTriangle, Loader2 } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader.jsx';
-import { GlassCard } from '../components/ui/GlassCard.jsx';
 import { Input } from '../components/ui/Input.jsx';
 import { Button } from '../components/ui/Button.jsx';
 import { RepoPicker } from '../components/RepoPicker.jsx';
@@ -27,18 +26,18 @@ function slugify(input) {
 
 function Section({ step, title, description, children }) {
   return (
-    <GlassCard variant="mid">
+    <section className="card rounded-lg p-5">
       <div className="mb-4 flex items-start gap-3">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--brand-soft)] text-xs font-bold text-[var(--brand)]">
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-xs font-semibold text-[var(--accent)]">
           {step}
         </span>
         <div>
-          <h2 className="text-base font-semibold text-[var(--text-primary)]">{title}</h2>
+          <h2 className="text-base font-semibold text-[var(--text)]">{title}</h2>
           {description ? <p className="text-xs text-[var(--text-muted)]">{description}</p> : null}
         </div>
       </div>
       {children}
-    </GlassCard>
+    </section>
   );
 }
 
@@ -59,15 +58,15 @@ const DETECTED_TITLES = { 'node-server': 'Node.js server', typescript: 'TypeScri
 function DetectionBanner({ detected, status, preset }) {
   if (status === 'loading') {
     return (
-      <div className="flex items-center gap-2 rounded-2xl bg-[var(--brand-soft)] px-4 py-3 text-xs text-[var(--text-secondary)]">
-        <Loader2 className="h-4 w-4 animate-spin text-[var(--brand)]" />
+      <div className="flex items-center gap-2 rounded-lg border border-[var(--info-fg)]/30 bg-[var(--info-bg)] px-4 py-3 text-xs text-[var(--text-secondary)]">
+        <Loader2 className="h-4 w-4 animate-spin text-[var(--info-fg)]" />
         Looking at the repository to pick the right project type…
       </div>
     );
   }
   if (status === 'error') {
     return (
-      <div className="flex items-start gap-2 rounded-2xl bg-rose-500/10 px-4 py-3 text-xs text-rose-600 dark:text-rose-400">
+      <div className="flex items-start gap-2 rounded-lg border border-[var(--danger-fg)]/30 bg-[var(--danger-bg)] px-4 py-3 text-xs text-[var(--danger-fg)]">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
         <span>Could not auto-detect the project type, so none is pre-selected. Pick one below.</span>
       </div>
@@ -76,23 +75,23 @@ function DetectionBanner({ detected, status, preset }) {
   if (!detected) return null;
   if (detected.type === 'unknown') {
     return (
-      <div className="flex items-start gap-2 rounded-2xl bg-[var(--brand-soft)] px-4 py-3 text-xs text-[var(--text-secondary)]">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brand)]" />
+      <div className="flex items-start gap-2 rounded-lg border border-[var(--warning-fg)]/30 bg-[var(--warning-bg)] px-4 py-3 text-xs text-[var(--text-secondary)]">
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--warning-fg)]" />
         <span>Could not tell what this repository is ({detected.reasons?.[0]}). Pick a type below.</span>
       </div>
     );
   }
   const framework = detected.framework?.label ? ` (${detected.framework.label})` : '';
   return (
-    <div className="space-y-1 rounded-2xl bg-[var(--brand-soft)] px-4 py-3 text-xs text-[var(--text-secondary)]">
-      <p className="flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
-        <Sparkles className="h-4 w-4 text-[var(--brand)]" />
+    <div className="space-y-1 rounded-lg border border-[var(--info-fg)]/30 bg-[var(--info-bg)] px-4 py-3 text-xs text-[var(--text-secondary)]">
+      <p className="flex items-center gap-2 text-sm font-medium text-[var(--text)]">
+        <Sparkles className="h-4 w-4 text-[var(--info-fg)]" />
         Detected: {DETECTED_TITLES[detectedPreset(detected) === 'typescript' ? 'typescript' : detected.type]}
         {framework}
       </p>
       {detected.reasons?.map((reason) => <p key={reason}>{reason}</p>)}
       {detectedPreset(detected) && detectedPreset(detected) !== preset ? (
-        <p className="font-medium text-amber-700 dark:text-amber-400">
+        <p className="font-medium text-[var(--warning-fg)]">
           You picked a different type than detected. A frontend deployed as a Node server will crash with 502 errors, and a backend deployed as a frontend has no process to serve it.
         </p>
       ) : null}
@@ -274,15 +273,15 @@ export function NewApp() {
               key={value}
               type="button"
               onClick={() => choosePreset(value)}
-              className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition ${
-                preset === value ? 'border-[var(--brand)] bg-[var(--brand-soft)]' : 'border-[var(--premium-border)]'
+              className={`flex items-start gap-3 rounded-lg border p-4 text-left transition ${
+                preset === value ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--border)] hover:border-[var(--border-strong)]'
               }`}
             >
-              <Icon className="mt-0.5 h-5 w-5 shrink-0 text-[var(--brand)]" />
+              <Icon className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent)]" />
               <span>
-                <span className="block text-sm font-medium text-[var(--text-primary)]">
+                <span className="block text-sm font-medium text-[var(--text)]">
                   {title}
-                  {detectedPreset(detected) === value ? <span className="ml-2 rounded-full bg-[var(--brand-soft)] px-2 py-0.5 text-[10px] font-semibold uppercase text-[var(--brand)]">Detected</span> : null}
+                  {detectedPreset(detected) === value ? <span className="ml-2 rounded-full bg-[var(--info-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--info-fg)]">Detected</span> : null}
                 </span>
                 <span className="block text-xs text-[var(--text-muted)]">{text}</span>
               </span>
@@ -307,11 +306,11 @@ export function NewApp() {
           {isStatic ? null : (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Port</span>
+              <span className="text-[13px] font-medium text-[var(--text)]">Port</span>
               <button
                 type="button"
                 onClick={() => setShowPortsModal(true)}
-                className="flex items-center gap-1 text-xs font-semibold text-[var(--brand)] hover:underline"
+                className="flex items-center gap-1 text-xs font-semibold text-[var(--accent)] hover:underline"
               >
                 <Plug className="h-3.5 w-3.5" />
                 View occupied ports
@@ -363,7 +362,7 @@ export function NewApp() {
         )}
       </Section>
 
-      {formError ? <p className="text-sm text-rose-500">{formError}</p> : null}
+      {formError ? <p className="text-sm text-[var(--danger-fg)]">{formError}</p> : null}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
         <Button variant="ghost" disabled={!canSubmit} loading={submitting === 'create'} onClick={() => submit(false)}>

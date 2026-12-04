@@ -27,7 +27,7 @@ const MODE_OPTIONS = [
 
 function FilterFields({ apps, filters, setFilter }) {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <SelectSheet
         label="App"
         value={filters.app}
@@ -104,7 +104,7 @@ export function Deployments() {
       {!loading && deployments.length === 0 ? (
         <EmptyState icon={Rocket} title="No deployments" description="Nothing matches these filters yet." />
       ) : (
-        <div className="space-y-2">
+        <div className="card overflow-hidden rounded-lg">
           {deployments.map((d) => (
             <DeploymentRow key={d.id} deployment={d} showApp />
           ))}

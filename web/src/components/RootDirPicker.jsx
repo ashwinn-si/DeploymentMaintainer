@@ -12,7 +12,7 @@ export function displayRootDir(rootDir) {
 
 function Badge({ children }) {
   return (
-    <span className="rounded-full bg-[var(--brand-soft)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--brand)]">
+    <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent)]">
       {children}
     </span>
   );
@@ -108,7 +108,7 @@ export function RootDirModal({ open, onClose, repoFullName, branch, value, onSel
         Browse {repoFullName} @ {branch} and pick the folder that contains the app.
       </p>
 
-      <nav aria-label="Folder path" className="surface-inset flex flex-wrap items-center gap-1 rounded-2xl px-3 py-2 font-mono text-sm">
+      <nav aria-label="Folder path" className="card-subtle flex flex-wrap items-center gap-1 rounded-lg px-3 py-2 font-mono text-sm">
         {crumbs.map((crumb, i) => {
           const last = i === crumbs.length - 1;
           return (
@@ -120,7 +120,7 @@ export function RootDirModal({ open, onClose, repoFullName, branch, value, onSel
                 disabled={last}
                 className={[
                   'min-h-[32px] rounded-lg px-1.5 transition-colors',
-                  last ? 'font-semibold text-[var(--text-primary)]' : 'text-[var(--brand)] hover:underline',
+                  last ? 'font-semibold text-[var(--text)]' : 'text-[var(--accent)] hover:underline',
                 ].join(' ')}
               >
                 {crumb.label}
@@ -132,16 +132,16 @@ export function RootDirModal({ open, onClose, repoFullName, branch, value, onSel
 
       {loading ? (
         <div className="flex items-center justify-center gap-2 py-8 text-sm text-[var(--text-muted)]">
-          <Loader2 className="h-4 w-4 animate-spin text-[var(--brand)]" />
+          <Loader2 className="h-4 w-4 animate-spin text-[var(--accent)]" />
           Loading folders…
         </div>
       ) : error ? (
-        <div className="flex items-start gap-2 rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-sm text-rose-500">
+        <div className="flex items-start gap-2 rounded-md border border-[var(--danger-fg)]/30 bg-[var(--danger-bg)] p-3 text-sm text-[var(--danger-fg)]">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       ) : directories.length === 0 ? (
-        <div className="rounded-2xl border border-[var(--premium-border)] p-4 text-center text-sm text-[var(--text-muted)]">
+        <div className="rounded-lg border border-[var(--border)] p-4 text-center text-sm text-[var(--text-muted)]">
           No sub-folders
         </div>
       ) : (
@@ -151,10 +151,10 @@ export function RootDirModal({ open, onClose, repoFullName, branch, value, onSel
               <button
                 type="button"
                 onClick={() => setBrowsePath(dir.path)}
-                className="surface-inset flex min-h-[44px] w-full items-center gap-3 rounded-2xl px-3.5 py-2 text-left transition-colors hover:border-[var(--brand)]"
+                className="card-subtle flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3.5 py-2 text-left transition-colors hover:border-[var(--accent)]"
               >
-                <Folder className="h-4 w-4 shrink-0 text-[var(--brand)]" />
-                <span className="min-w-0 flex-1 truncate font-mono text-sm text-[var(--text-primary)]">{dir.name}</span>
+                <Folder className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+                <span className="min-w-0 flex-1 truncate font-mono text-sm text-[var(--text)]">{dir.name}</span>
                 <span className="flex shrink-0 items-center gap-1.5">
                   {dir.hasPackageJson ? <Badge>package.json</Badge> : null}
                   {dir.hasIndexHtml ? <Badge>index.html</Badge> : null}
@@ -176,11 +176,11 @@ export function RootDirPicker({ repoFullName, branch, value = '', onChange }) {
 
   return (
     <div className="space-y-1.5">
-      <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Root directory</span>
+      <span className="text-[13px] font-medium text-[var(--text-muted)]">Root directory</span>
       <div className="flex items-center gap-2">
-        <div className="surface-inset flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-2xl px-3.5 sm:px-4">
+        <div className="card-subtle flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-lg px-3.5 sm:px-4">
           <Folder className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
-          <span className="truncate font-mono text-sm text-[var(--text-primary)]">{displayRootDir(value)}</span>
+          <span className="truncate font-mono text-sm text-[var(--text)]">{displayRootDir(value)}</span>
         </div>
         <Button type="button" variant="ghost" disabled={!ready} onClick={() => setOpen(true)}>
           Change

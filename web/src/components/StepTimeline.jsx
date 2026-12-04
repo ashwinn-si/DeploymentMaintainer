@@ -1,11 +1,11 @@
 import { Check, X, Minus, Loader2 } from 'lucide-react';
 
 const DOT_CLASS = {
-  pending: 'bg-black/10 dark:bg-white/10 text-[var(--text-muted)]',
-  running: 'bg-[var(--brand)] text-white',
-  success: 'bg-teal-500 text-white',
-  failed: 'bg-rose-500 text-white',
-  skipped: 'bg-black/10 dark:bg-white/10 text-[var(--text-muted)]',
+  pending: 'bg-[var(--neutral-bg)] text-[var(--neutral-fg)]',
+  running: 'bg-[var(--accent)] text-[var(--accent-contrast)]',
+  success: 'bg-[var(--success-fg)] text-white',
+  failed: 'bg-[var(--danger-fg)] text-white',
+  skipped: 'bg-[var(--neutral-bg)] text-[var(--neutral-fg)]',
 };
 
 const ICON = { success: Check, failed: X, skipped: Minus };
@@ -26,11 +26,11 @@ export function StepTimeline({ steps = [], activeStepId = 'all', onSelect, class
         const selected = activeStepId === step.id;
         return (
           <li key={step.id} className="relative">
-            {!isLast ? <span className="absolute -bottom-1.5 left-[22px] top-[38px] w-px bg-black/10 dark:bg-white/15" /> : null}
+            {!isLast ? <span className="absolute -bottom-1.5 left-[22px] top-[38px] w-px bg-[var(--border)]" /> : null}
             <button
               type="button"
               onClick={() => onSelect?.(step.id)}
-              className="flex w-full items-start gap-3 rounded-xl p-1.5 text-left transition-colors hover:bg-black/[0.03] dark:hover:bg-white/5"
+              className="flex w-full items-start gap-3 rounded-md p-1.5 text-left transition-colors hover:bg-[var(--surface-subtle)]"
             >
               <span
                 className={[
@@ -50,7 +50,7 @@ export function StepTimeline({ steps = [], activeStepId = 'all', onSelect, class
                 <span
                   className={[
                     'block text-sm font-medium',
-                    selected ? 'text-[var(--brand)]' : 'text-[var(--text-primary)]',
+                    selected ? 'text-[var(--accent)]' : 'text-[var(--text)]',
                     step.status === 'running' ? 'animate-pulse' : '',
                   ].join(' ')}
                 >

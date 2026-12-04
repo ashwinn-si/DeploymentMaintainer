@@ -5,9 +5,9 @@ import { downloadFile } from '../lib/download.js';
 import { isTableLine, stripAnsi } from '../lib/ansi.js';
 
 const STREAM_CLASS = {
-  stderr: 'text-rose-500',
-  error: 'text-rose-500',
-  cmd: 'text-[var(--brand)]',
+  stderr: 'text-[var(--danger-fg)]',
+  error: 'text-[var(--danger-fg)]',
+  cmd: 'text-[var(--accent)]',
   info: 'text-[var(--text-muted)]',
   stdout: 'text-[var(--text-secondary)]',
 };
@@ -72,13 +72,13 @@ export function LogViewer({
     <div className={['flex min-w-0 flex-col gap-2', className].join(' ')}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         {steps.length ? (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="inline-flex max-w-full flex-wrap gap-0.5 rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] p-0.5">
             <button
               type="button"
               onClick={() => setStepFilter('all')}
               className={[
-                'min-h-[38px] rounded-full px-3 text-xs font-medium transition-colors',
-                stepFilter === 'all' ? 'bg-[var(--brand)] text-white font-semibold' : 'surface-inset text-[var(--text-muted)] hover:text-[var(--text-primary)]',
+                'min-h-7 rounded-[5px] border px-2.5 text-xs font-medium transition-colors',
+                stepFilter === 'all' ? 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)]' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text)]',
               ].join(' ')}
             >
               All
@@ -89,8 +89,8 @@ export function LogViewer({
                 type="button"
                 onClick={() => setStepFilter(s.id)}
                 className={[
-                  'min-h-[38px] rounded-full px-3 text-xs font-medium transition-colors',
-                  stepFilter === s.id ? 'bg-[var(--brand)] text-white font-semibold' : 'surface-inset text-[var(--text-muted)] hover:text-[var(--text-primary)]',
+                  'min-h-7 rounded-[5px] border px-2.5 text-xs font-medium transition-colors',
+                  stepFilter === s.id ? 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)]' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text)]',
                 ].join(' ')}
               >
                 {s.label ?? s.type}
@@ -107,8 +107,8 @@ export function LogViewer({
             onClick={() => setAutoScroll((v) => !v)}
             title={autoScroll ? 'Pause auto-scroll' : 'Resume auto-scroll'}
             className={[
-              'flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg transition-colors',
-              autoScroll ? 'text-[var(--brand)] font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]',
+              'flex min-h-[38px] min-w-[38px] items-center justify-center rounded-md transition-colors',
+              autoScroll ? 'text-[var(--accent)] font-semibold' : 'text-[var(--text-muted)] hover:text-[var(--text)]',
             ].join(' ')}
           >
             {autoScroll ? <ArrowDownToLine className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
@@ -117,7 +117,7 @@ export function LogViewer({
             type="button"
             onClick={handleCopy}
             title="Copy log"
-            className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+            className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
           >
             <Copy className="h-4 w-4" />
           </button>
@@ -126,7 +126,7 @@ export function LogViewer({
               type="button"
               onClick={handleDownload}
               title="Download log"
-              className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+              className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
             >
               <Download className="h-4 w-4" />
             </button>
@@ -137,7 +137,7 @@ export function LogViewer({
       <div
         ref={scrollRef}
         onScroll={handleScroll}
-        className="custom-scrollbar h-[520px] min-h-[380px] max-h-[65vh] overflow-auto rounded-2xl border border-[var(--premium-border)] bg-black/[0.03] p-4 font-mono text-[12px] leading-relaxed dark:bg-black/40"
+        className="custom-scrollbar h-[520px] min-h-[380px] max-h-[65vh] overflow-auto rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-4 font-mono text-[12px] leading-relaxed"
       >
         {hiddenCount > 0 ? (
           <p className="mb-2 text-[11px] text-[var(--text-muted)]">Showing last {MAX_RENDERED.toLocaleString()} of {filtered.length.toLocaleString()} lines</p>

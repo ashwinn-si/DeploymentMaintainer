@@ -36,8 +36,8 @@ const STATIC_TABS = TABS.filter((t) => t.value !== 'logs');
 function Field({ label, children }) {
   return (
     <div>
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">{label}</p>
-      <div className="text-sm text-[var(--text-primary)]">{children}</div>
+      <p className="mb-0.5 text-[13px] text-[var(--text-muted)]">{label}</p>
+      <div className="text-sm text-[var(--text)]">{children}</div>
     </div>
   );
 }
@@ -63,9 +63,9 @@ function CopyButton({ text, label }) {
       type="button"
       onClick={copy}
       aria-label={label}
-      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[var(--text-muted)] ui-transition hover:text-[var(--text-primary)]"
+      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[var(--text-muted)] ui-transition hover:text-[var(--text)]"
     >
-      {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+      {copied ? <Check className="h-3.5 w-3.5 text-[var(--success-fg)]" /> : <Copy className="h-3.5 w-3.5" />}
     </button>
   );
 }
@@ -74,9 +74,9 @@ function OverviewTab({ app, serverUrl, onEditRootDir, editingRootDir, onToggleSt
   const commitUrl = githubCommitUrl(app.repoFullName, app.currentCommitSha);
   const fullUrl = publicUrl(serverUrl, app.path);
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
       <Field label="Repository">
-        <a href={`https://github.com/${app.repoFullName}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-[var(--brand)] hover:underline">
+        <a href={`https://github.com/${app.repoFullName}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-[var(--accent)] hover:underline">
           {app.repoFullName}
           <ExternalLink className="h-3 w-3" />
         </a>
@@ -89,7 +89,7 @@ function OverviewTab({ app, serverUrl, onEditRootDir, editingRootDir, onToggleSt
             type="button"
             onClick={onEditRootDir}
             disabled={editingRootDir}
-            className="text-xs font-semibold text-[var(--brand)] hover:underline disabled:opacity-50"
+            className="text-xs font-semibold text-[var(--accent)] hover:underline disabled:opacity-50"
           >
             Edit
           </button>
@@ -103,7 +103,7 @@ function OverviewTab({ app, serverUrl, onEditRootDir, editingRootDir, onToggleSt
             disabled={togglingStaged}
             label={app.stagedDeploys !== false ? 'On' : 'Off'}
           />
-          <span className="text-[11px] text-[var(--text-muted)]">
+          <span className="text-xs text-[var(--text-muted)]">
             {app.stagedDeploys !== false
               ? 'Builds and tests in a separate folder; the live version is swapped out only if that passes.'
               : 'Deploys run in the live folder (a failed build can leave it broken).'}
@@ -112,7 +112,7 @@ function OverviewTab({ app, serverUrl, onEditRootDir, editingRootDir, onToggleSt
       </Field>
       <Field label="Commit">
         {commitUrl ? (
-          <a href={commitUrl} target="_blank" rel="noreferrer" className="font-mono text-[var(--brand)] hover:underline">
+          <a href={commitUrl} target="_blank" rel="noreferrer" className="font-mono text-[var(--accent)] hover:underline">
             {shortSha(app.currentCommitSha)}
           </a>
         ) : (
@@ -124,7 +124,7 @@ function OverviewTab({ app, serverUrl, onEditRootDir, editingRootDir, onToggleSt
       <Field label="Full URL">
         {fullUrl ? (
           <span className="flex items-start gap-1">
-            <a href={fullUrl} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-1 break-all font-mono text-[var(--brand)] hover:underline">
+            <a href={fullUrl} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-1 break-all font-mono text-[var(--accent)] hover:underline">
               {fullUrl}
               <ExternalLink className="h-3 w-3 shrink-0" />
             </a>
@@ -155,19 +155,19 @@ function UpdateBanner({ app, updates, onDeploy }) {
   const { behindBy, commits } = updates;
   const plural = behindBy === 1 ? 'commit' : 'commits';
   return (
-    <GlassCard variant="mid" className="border-amber-500/30">
+    <div className="rounded-lg border border-[var(--warning-fg)]/30 bg-[var(--warning-bg)] px-4 py-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <ArrowUpCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <ArrowUpCircle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--warning-fg)]" />
           <div className="space-y-2">
-            <p className="text-sm font-medium text-[var(--text-primary)]">
+            <p className="text-sm font-medium text-[var(--text)]">
               {behindBy >= 100 ? '100+' : behindBy} new {plural} on {app.branch} since{' '}
               <span className="font-mono">{shortSha(app.currentCommitSha)}</span>
             </p>
             <ul className="space-y-1">
               {commits.map((c) => (
                 <li key={c.sha} className="text-[13px] text-[var(--text-secondary)]">
-                  <a href={githubCommitUrl(app.repoFullName, c.sha)} target="_blank" rel="noreferrer" className="font-mono text-[var(--brand)] hover:underline">
+                  <a href={githubCommitUrl(app.repoFullName, c.sha)} target="_blank" rel="noreferrer" className="font-mono text-[var(--accent)] hover:underline">
                     {shortSha(c.sha)}
                   </a>{' '}
                   {c.message}
@@ -185,7 +185,7 @@ function UpdateBanner({ app, updates, onDeploy }) {
           Deploy latest
         </Button>
       </div>
-    </GlassCard>
+    </div>
   );
 }
 
@@ -377,7 +377,7 @@ export function AppDetail() {
           <StatusPill tone={tone} pulse={pulse}>
             {app.status.replace('_', ' ')}
           </StatusPill>
-          {app.healthMonitoring ? <StatusPill tone={app.health?.ok ? 'teal' : 'rose'}>{app.health?.ok ? 'healthy' : 'unhealthy'}</StatusPill> : null}
+          {app.healthMonitoring ? <StatusPill tone={app.health?.ok ? 'success' : 'danger'}>{app.health?.ok ? 'healthy' : 'unhealthy'}</StatusPill> : null}
           <span>
             {app.repoFullName} @ {app.branch}
           </span>
@@ -397,11 +397,15 @@ export function AppDetail() {
         ) : null}
         {tab === 'steps' ? <StepsEditorSaveable initial={app.steps} kind={app.kind} port={app.port} onSave={handleSaveSteps} busy={busy === 'steps'} /> : null}
         {tab === 'deployments' ? (
-          <div className="space-y-2">
+          <div>
             {deployments.length === 0 ? (
               <p className="text-sm text-[var(--text-muted)]">No deployments yet.</p>
             ) : (
-              deployments.map((d) => <DeploymentRow key={d.id} deployment={d} />)
+              <div className="overflow-hidden rounded-lg border border-[var(--border)]">
+                {deployments.map((d) => (
+                  <DeploymentRow key={d.id} deployment={d} />
+                ))}
+              </div>
             )}
           </div>
         ) : null}
@@ -426,13 +430,14 @@ export function AppDetail() {
                 ]}
                 value={logStream}
                 onChange={setLogStream}
+                variant="segmented"
               />
               <Button size="sm" variant="ghost" loading={logsLoading} onClick={loadLogs}>
                 <RefreshCw className="h-4 w-4" />
                 Refresh
               </Button>
             </div>
-            <pre className="custom-scrollbar max-h-[60vh] overflow-y-auto whitespace-pre-wrap break-all rounded-2xl border border-[var(--premium-border)] bg-black/[0.03] p-3 font-mono text-[12px] leading-relaxed text-[var(--text-secondary)] dark:bg-black/40">
+            <pre className={`custom-scrollbar max-h-[60vh] overflow-y-auto whitespace-pre-wrap break-all rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-3 font-mono text-[12px] leading-relaxed ${logStream === 'err' ? 'text-[var(--danger-fg)]' : 'text-[var(--text-secondary)]'}`}>
               {newestFirst(runtimeLogs[logStream]) || (logStream === 'err' ? 'No errors logged.' : 'No output yet.')}
             </pre>
             <LogExport appId={id} appName={app.name} />

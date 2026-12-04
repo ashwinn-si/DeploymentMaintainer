@@ -3,7 +3,6 @@ import { Logo } from '../components/ui/Logo.jsx';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Mail, Lock } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { GlassCard } from '../components/ui/GlassCard.jsx';
 import { Input } from '../components/ui/Input.jsx';
 import { Button } from '../components/ui/Button.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -36,14 +35,11 @@ export function Login() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center px-4 py-10">
-      <GlassCard variant="strong" className="w-full max-w-sm">
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-[var(--bg)] px-4 py-10">
+      <div className="card w-full max-w-[400px] rounded-lg p-8">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
-          <Logo className="h-16 w-16" />
-          <div className="font-heading text-2xl">
-            <span className="text-[var(--text-primary)]">Deploy</span>{' '}
-            <span className="font-light text-[var(--brand)]">Maintainer</span>
-          </div>
+          <Logo className="h-10 w-10" />
+          <h1 className="text-xl font-semibold tracking-tight text-[var(--text)]">Deploy Maintainer</h1>
           <p className="text-sm text-[var(--text-muted)]">Sign in to manage your apps</p>
         </div>
 
@@ -73,8 +69,8 @@ export function Login() {
             Sign in
           </Button>
         </form>
-      </GlassCard>
-      <Link to="/about" className="mt-5 block text-center text-sm font-medium text-[var(--text-muted)] hover:text-[var(--brand)]">
+      </div>
+      <Link to="/about" className="mt-5 block text-center text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)]">
         What is Deploy Maintainer?
       </Link>
     </div>

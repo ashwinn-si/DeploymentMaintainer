@@ -88,9 +88,9 @@ export function DuplicateDialog({ open, onClose, app }) {
       <Input label="New app name" value={name} onChange={(e) => setName(e.target.value)} hint={slugify(name) ? `Slug: ${slugify(name)}` : undefined} />
       <BranchPicker repoFullName={app.repoFullName} value={branch} onChange={setBranch} />
       <div className="space-y-1.5">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Root directory</span>
-        <div className="surface-inset flex min-h-[44px] items-center rounded-2xl px-3.5 sm:px-4">
-          <span className="truncate font-mono text-sm text-[var(--text-primary)]">{displayRootDir(app.rootDir)}</span>
+        <span className="text-[13px] font-medium text-[var(--text-muted)]">Root directory</span>
+        <div className="card-subtle flex min-h-[44px] items-center rounded-lg px-3.5 sm:px-4">
+          <span className="truncate font-mono text-sm text-[var(--text)]">{displayRootDir(app.rootDir)}</span>
         </div>
         <p className="text-xs text-[var(--text-muted)]">The copy keeps the same root directory. Change it from the app's Overview.</p>
       </div>
@@ -102,7 +102,7 @@ export function DuplicateDialog({ open, onClose, app }) {
       )}
       <Toggle checked={copyEnv} onChange={setCopyEnv} label="Copy environment variables" />
       <Toggle checked={deployNow} onChange={setDeployNow} label="Deploy immediately" />
-      {error ? <p className="text-sm text-rose-500">{error}</p> : null}
+      {error ? <p className="text-sm text-[var(--danger-fg)]">{error}</p> : null}
     </Modal>
   );
 }

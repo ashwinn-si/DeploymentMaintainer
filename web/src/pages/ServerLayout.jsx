@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ServerCrash } from 'lucide-react';
 import { serversApi, ApiError } from '../api.js';
 import { ServerProvider, useServer } from '../context/ServerContext.jsx';
 import { useActiveDeployments } from '../hooks/useActiveDeployments.js';
 import { AppShell } from '../components/layout/AppShell.jsx';
-import { GlassCard } from '../components/ui/GlassCard.jsx';
+import { Logo } from '../components/ui/Logo.jsx';
 import { Button } from '../components/ui/Button.jsx';
 import { Loader } from '../components/ui/Loader.jsx';
 
@@ -16,7 +16,7 @@ function DeployToastBody({ label, deployment, href }) {
       <span>
         {label} · {deployment.appName}
       </span>
-      <Link to={href} className="font-semibold text-[var(--brand)] hover:underline">
+      <Link to={href} className="font-semibold text-[var(--accent)] hover:underline">
         View log
       </Link>
     </span>
@@ -49,11 +49,12 @@ function ServerShell() {
 }
 
 function Centered({ children }) {
-  return <div className="flex min-h-dvh items-center justify-center px-4 py-10">{children}</div>;
+  return <div className="flex min-h-dvh items-center justify-center bg-[var(--bg)] px-4 py-10">{children}</div>;
 }
 
 export function ServerLayout() {
   const { serverId } = useParams();
+  const navigate = useNavigate();
   const [state, setState] = useState({ id: null, server: null, error: null });
 
   const load = useCallback(() => {
@@ -80,11 +81,12 @@ export function ServerLayout() {
     const notFound = current.error instanceof ApiError && current.error.status === 404;
     return (
       <Centered>
-        <GlassCard variant="strong" className="w-full max-w-sm text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--brand-soft)] text-[var(--brand)]">
-            <ServerCrash className="h-6 w-6" />
+        <div className="card w-full max-w-[400px] rounded-lg p-8 text-center">
+          <Logo className="mx-auto mb-4 h-10 w-10" />
+          <div className="mx-auto mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--danger-bg)] text-[var(--danger-fg)]">
+            <ServerCrash className="h-4 w-4" />
           </div>
-          <h1 className="mb-2 text-2xl font-medium tracking-tight text-[var(--text-primary)]">
+          <h1 className="mb-2 text-xl font-semibold tracking-tight text-[var(--text)]">
             {notFound ? 'Server not found' : "Couldn't load server"}
           </h1>
           <p className="mb-6 text-sm text-[var(--text-muted)]">
@@ -92,13 +94,11 @@ export function ServerLayout() {
           </p>
           <div className="flex flex-col gap-2">
             {notFound ? null : <Button onClick={load}>Retry</Button>}
-            <Link to="/dashboard">
-              <Button variant={notFound ? 'primary' : 'ghost'} className="w-full">
-                Back to Servers
-              </Button>
-            </Link>
+            <Button variant={notFound ? 'primary' : 'ghost'} className="w-full" onClick={() => navigate('/dashboard')}>
+              Back to Servers
+            </Button>
           </div>
-        </GlassCard>
+        </div>
       </Centered>
     );
   }

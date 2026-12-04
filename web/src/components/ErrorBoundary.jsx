@@ -1,5 +1,7 @@
 import { Component } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { Logo } from './ui/Logo.jsx';
+import { Button } from './ui/Button.jsx';
 
 // Last line of defence: a render error in one page shows this card instead of a blank screen.
 export class ErrorBoundary extends Component {
@@ -21,23 +23,26 @@ export class ErrorBoundary extends Component {
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <div className="flex min-h-dvh items-center justify-center px-4 py-10">
-        <div className="surface-overlay w-full max-w-md rounded-2xl p-8 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--brand-soft)] text-[var(--brand)]">
-            <AlertTriangle className="h-6 w-6" />
+      <div className="flex min-h-dvh items-center justify-center bg-[var(--bg)] px-4 py-10">
+        <div className="card w-full max-w-[400px] rounded-lg p-8 text-center">
+          <Logo className="mx-auto mb-4 h-10 w-10" />
+          <div className="mx-auto mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--danger-bg)] text-[var(--danger-fg)]">
+            <AlertTriangle className="h-4 w-4" />
           </div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)]">Something went wrong</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-[var(--text)]">Something went wrong</h1>
           <p className="mt-2 text-sm text-[var(--text-muted)]">
             This page hit an unexpected error. Your data is safe. Reload to try again.
           </p>
-          <pre className="custom-scrollbar mt-4 max-h-24 overflow-auto rounded-xl bg-base-200 p-3 text-left font-mono text-[11px] text-[var(--text-secondary)]">
+          <pre className="custom-scrollbar mt-4 max-h-24 overflow-auto rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] p-3 text-left font-mono text-xs text-[var(--text-secondary)]">
             {String(this.state.error?.message ?? this.state.error)}
           </pre>
-          <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
-            <button type="button" onClick={() => window.location.reload()} className="btn-base btn-primary-cta inline-flex items-center justify-center gap-2 px-5">
+          <div className="mt-6 flex flex-col gap-2">
+            <Button type="button" onClick={() => window.location.reload()}>
               <RefreshCw className="h-4 w-4" /> Reload page
-            </button>
-            <a href="/" className="btn-base btn-quiet inline-flex items-center justify-center px-5">Go home</a>
+            </Button>
+            <Button type="button" variant="ghost" onClick={() => window.location.assign('/')}>
+              Go home
+            </Button>
           </div>
         </div>
       </div>

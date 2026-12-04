@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Settings as SettingsIcon, Github, DownloadCloud, UploadCloud, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader.jsx';
-import { GlassCard } from '../components/ui/GlassCard.jsx';
+import { IconTile } from '../components/ui/IconTile.jsx';
 import { Input } from '../components/ui/Input.jsx';
 import { Button } from '../components/ui/Button.jsx';
 import { Toggle } from '../components/ui/Toggle.jsx';
@@ -14,18 +14,16 @@ import { useServer } from '../context/ServerContext.jsx';
 
 function SectionCard({ icon: Icon, title, description, children }) {
   return (
-    <GlassCard variant="mid">
+    <section className="card rounded-lg p-5">
       <div className="mb-4 flex items-center gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--brand-soft)] text-[var(--brand)]">
-          <Icon className="h-5 w-5" />
-        </div>
+        <IconTile tone="orange" icon={Icon} />
         <div>
-          <h2 className="text-base font-semibold text-[var(--text-primary)]">{title}</h2>
-          {description ? <p className="text-xs text-[var(--text-muted)]">{description}</p> : null}
+          <h2 className="text-base font-semibold text-[var(--text)]">{title}</h2>
+          {description ? <p className="text-[13px] text-[var(--text-muted)]">{description}</p> : null}
         </div>
       </div>
       {children}
-    </GlassCard>
+    </section>
   );
 }
 
@@ -44,28 +42,28 @@ function GithubInfoCard() {
   return (
     <SectionCard icon={Github} title="GitHub & server info" description="Read-only — configured in the server's .env.">
       {error ? (
-        <p className="text-sm text-rose-500">{error}</p>
+        <p className="text-sm text-[var(--danger-fg)]">{error}</p>
       ) : !info ? (
         <p className="text-sm text-[var(--text-muted)]">Loading…</p>
       ) : (
         <div className="space-y-4">
           {info.github?.error ? (
-            <div className="flex items-start gap-2 rounded-2xl border border-rose-500/20 bg-rose-500/10 p-3 text-sm text-rose-600 dark:text-rose-400">
+            <div className="flex items-start gap-2 rounded-lg border border-[var(--danger-fg)]/30 bg-[var(--danger-bg)] p-3 text-sm text-[var(--danger-fg)]">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>GitHub token missing or invalid: {info.github.error}</span>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Token owner</p>
-                <p className="text-sm text-[var(--text-primary)]">{info.github?.login}</p>
+                <p className="text-[13px] text-[var(--text-muted)]">Token owner</p>
+                <p className="text-sm text-[var(--text)]">{info.github?.login}</p>
               </div>
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Rate limit remaining</p>
-                <p className="text-sm text-[var(--text-primary)]">{info.github?.rateLimitRemaining}</p>
+                <p className="text-[13px] text-[var(--text-muted)]">Rate limit remaining</p>
+                <p className="text-sm text-[var(--text)]">{info.github?.rateLimitRemaining}</p>
               </div>
               <div className="sm:col-span-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Scopes</p>
+                <p className="text-[13px] text-[var(--text-muted)]">Scopes</p>
                 {info.github?.scopes?.length ? (
                   <div className="mt-1 flex flex-wrap gap-1.5">
                     {info.github.scopes.map((s) => (
@@ -83,18 +81,18 @@ function GithubInfoCard() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-3 border-t border-[var(--premium-border)] pt-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 border-t border-[var(--border)] pt-4 sm:grid-cols-3">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Apps directory</p>
-              <p className="font-mono text-xs text-[var(--text-primary)]">{info.appsDir}</p>
+              <p className="text-[13px] text-[var(--text-muted)]">Apps directory</p>
+              <p className="font-mono text-xs text-[var(--text)]">{info.appsDir}</p>
             </div>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Nginx routing</p>
-              <StatusPill tone={info.nginxEnabled ? 'teal' : 'amber'}>{info.nginxEnabled ? 'enabled' : 'disabled'}</StatusPill>
+              <p className="text-[13px] text-[var(--text-muted)]">Nginx routing</p>
+              <StatusPill tone={info.nginxEnabled ? 'success' : 'warning'}>{info.nginxEnabled ? 'enabled' : 'disabled'}</StatusPill>
             </div>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Domain</p>
-              <p className="text-sm text-[var(--text-primary)]">{info.domainHint ?? 'not set'}</p>
+              <p className="text-[13px] text-[var(--text-muted)]">Domain</p>
+              <p className="text-sm text-[var(--text)]">{info.domainHint ?? 'not set'}</p>
             </div>
           </div>
         </div>
@@ -153,7 +151,7 @@ function ExportPanel() {
   return (
     <div className="space-y-4">
       <div>
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Apps to include</p>
+        <p className="mb-2 text-[13px] text-[var(--text-muted)]">Apps to include</p>
         {apps.length === 0 ? (
           <p className="text-sm text-[var(--text-muted)]">No apps yet.</p>
         ) : (
@@ -257,11 +255,11 @@ function ImportPanel() {
   };
 
   return (
-    <div className="space-y-4 border-t border-[var(--premium-border)] pt-6">
+    <div className="space-y-4 border-t border-[var(--border)] pt-6">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <label className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Export file</label>
-          <label className="surface-inset flex min-h-[44px] cursor-pointer items-center justify-center rounded-2xl border border-dashed border-[var(--premium-border)] px-4 text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+          <label className="text-[13px] text-[var(--text-muted)]">Export file</label>
+          <label className="card-subtle flex min-h-[44px] cursor-pointer items-center justify-center rounded-lg border border-dashed border-[var(--border)] px-4 text-sm text-[var(--text-muted)] hover:text-[var(--text)]">
             {fileName || 'Choose a .json file'}
             <input type="file" accept="application/json,.json" onChange={handleFileChange} className="hidden" />
           </label>
@@ -283,26 +281,26 @@ function ImportPanel() {
             previewRows.map((row) => {
               const rowState = rowActions[row.name] ?? { action: 'create' };
               return (
-                <div key={row.name} className="surface-inset space-y-2 rounded-2xl border border-[var(--premium-border)] p-4">
+                <div key={row.name} className="card-subtle space-y-2 rounded-lg border border-[var(--border)] p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="text-sm font-medium text-[var(--text-primary)]">{row.name}</p>
+                      <p className="text-sm font-medium text-[var(--text)]">{row.name}</p>
                       <p className="text-xs text-[var(--text-muted)]">
                         {row.repoFullName} @ {row.branch}{row.rootDir ? ` · /${row.rootDir}` : ''} · port {row.port}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
                       {row.conflict ? (
-                        <StatusPill tone="rose">{row.conflict === 'name' ? 'name conflict' : 'port conflict'}</StatusPill>
+                        <StatusPill tone="danger">{row.conflict === 'name' ? 'name conflict' : 'port conflict'}</StatusPill>
                       ) : (
-                        <StatusPill tone="teal">no conflict</StatusPill>
+                        <StatusPill tone="success">no conflict</StatusPill>
                       )}
                       <button
                         type="button"
                         onClick={() => setRowAction(row.name, { action: rowState.action === 'create' ? 'skip' : 'create' })}
                         className={[
-                          'min-h-[38px] rounded-full px-3 text-xs font-medium transition-colors',
-                          rowState.action === 'create' ? 'bg-[var(--brand)] text-white' : 'surface-inset text-[var(--text-muted)]',
+                          'min-h-8 rounded-md px-3 text-xs font-medium transition-colors',
+                          rowState.action === 'create' ? 'bg-[var(--accent)] text-[var(--accent-contrast)]' : 'border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)]',
                         ].join(' ')}
                       >
                         {rowState.action === 'create' ? 'Create' : 'Skip'}
@@ -333,13 +331,13 @@ function ImportPanel() {
       ) : null}
 
       {result ? (
-        <div className="flex items-start gap-2 rounded-2xl border border-teal-500/20 bg-teal-500/10 p-3 text-sm text-teal-700 dark:text-teal-400">
+        <div className="flex items-start gap-2 rounded-lg border border-[var(--success-fg)]/30 bg-[var(--success-bg)] p-3 text-sm text-[var(--success-fg)]">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
           <div className="space-y-1">
             <p>{result.created.length} app(s) created{deployAfter ? ', deploying now' : ''}.</p>
             <div className="flex flex-wrap gap-2">
               {result.created.map((app) => (
-                <Link key={app.id} to={serverPath(`/apps/${app.id}`)} className="font-medium text-[var(--brand)] hover:underline">
+                <Link key={app.id} to={serverPath(`/apps/${app.id}`)} className="font-medium text-[var(--accent)] hover:underline">
                   {app.name}
                 </Link>
               ))}
@@ -357,8 +355,8 @@ function BackupCard() {
       <div className="space-y-6">
         <ExportPanel />
         <ImportPanel />
-        <p className="flex items-start gap-2 rounded-2xl bg-[var(--brand-soft)] px-4 py-3 text-xs text-[var(--text-secondary)]">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brand)]" />
+        <p className="flex items-start gap-2 rounded-lg border border-[var(--warning-fg)]/30 bg-[var(--warning-bg)] px-4 py-3 text-xs text-[var(--text-secondary)]">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--warning-fg)]" />
           <span>
             <code>npm run clear-db</code> only drops the database — it doesn't stop PM2 processes, remove app folders or touch Nginx
             config. Export first if you want a way back.

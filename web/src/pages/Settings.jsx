@@ -3,7 +3,7 @@ import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
 import { Settings as SettingsIcon, KeyRound, Palette, Sun, Moon, Info, LogOut, ChevronRight } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader.jsx';
-import { GlassCard } from '../components/ui/GlassCard.jsx';
+import { IconTile } from '../components/ui/IconTile.jsx';
 import { Input } from '../components/ui/Input.jsx';
 import { Button } from '../components/ui/Button.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -38,14 +38,12 @@ function PasswordCard() {
   };
 
   return (
-    <GlassCard variant="mid">
+    <section className="card rounded-lg p-5">
       <div className="mb-4 flex items-center gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--brand-soft)] text-[var(--brand)]">
-          <KeyRound className="h-5 w-5" />
-        </div>
+        <IconTile tone="orange" icon={KeyRound} />
         <div>
-          <h2 className="text-base font-semibold text-[var(--text-primary)]">Change password</h2>
-          <p className="text-xs text-[var(--text-muted)]">Signs out your other devices.</p>
+          <h2 className="text-base font-semibold text-[var(--text)]">Change password</h2>
+          <p className="text-[13px] text-[var(--text-muted)]">Signs out your other devices.</p>
         </div>
       </div>
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -75,14 +73,14 @@ function PasswordCard() {
           autoComplete="new-password"
           required
         />
-        {error ? <p className="text-sm text-rose-500">{error}</p> : null}
+        {error ? <p className="text-sm text-[var(--danger-fg)]">{error}</p> : null}
         <div className="flex justify-end">
           <Button type="submit" size="sm" loading={loading} disabled={!canSubmit}>
             Change password
           </Button>
         </div>
       </form>
-    </GlassCard>
+    </section>
   );
 }
 
@@ -94,17 +92,15 @@ const THEMES = [
 function AppearanceCard() {
   const { theme, setTheme } = useTheme();
   return (
-    <GlassCard variant="mid">
+    <section className="card rounded-lg p-5">
       <div className="mb-4 flex items-center gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--brand-soft)] text-[var(--brand)]">
-          <Palette className="h-5 w-5" />
-        </div>
+        <IconTile tone="orange" icon={Palette} />
         <div>
-          <h2 className="text-base font-semibold text-[var(--text-primary)]">Appearance</h2>
-          <p className="text-xs text-[var(--text-muted)]">Saved on this device.</p>
+          <h2 className="text-base font-semibold text-[var(--text)]">Appearance</h2>
+          <p className="text-[13px] text-[var(--text-muted)]">Saved on this device.</p>
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Theme">
+      <div className="inline-flex gap-0.5 rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] p-0.5" role="radiogroup" aria-label="Theme">
         {THEMES.map(({ value, label, icon: Icon }) => {
           const active = theme === value;
           return (
@@ -115,10 +111,10 @@ function AppearanceCard() {
               aria-checked={active}
               onClick={() => setTheme(value)}
               className={[
-                'flex min-h-[44px] items-center justify-center gap-2 rounded-xl border text-sm font-medium ui-transition active:scale-[0.98]',
+                'flex min-h-8 items-center justify-center gap-2 rounded-[5px] border px-4 text-[13px] font-medium ui-transition',
                 active
-                  ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]'
-                  : 'surface-inset border-[var(--premium-border)] text-[var(--text-secondary)] hover:bg-black/5 dark:hover:bg-white/10',
+                  ? 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)]'
+                  : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text)]',
               ].join(' ')}
             >
               <Icon className="h-4 w-4" />
@@ -127,20 +123,20 @@ function AppearanceCard() {
           );
         })}
       </div>
-    </GlassCard>
+    </section>
   );
 }
 
 function RowLink({ icon: Icon, title, desc, to, onClick, danger = false }) {
   const className = [
-    'flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left ui-transition',
-    danger ? 'hover:bg-rose-500/10' : 'hover:bg-black/5 dark:hover:bg-white/5',
+    'flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left ui-transition',
+    danger ? 'hover:bg-[var(--danger-bg)]' : 'hover:bg-[var(--surface-subtle)]',
   ].join(' ');
   const body = (
     <>
-      <Icon className={['h-4.5 w-4.5 shrink-0', danger ? 'text-rose-500' : 'text-[var(--text-muted)]'].join(' ')} />
+      <Icon className={['h-4.5 w-4.5 shrink-0', danger ? 'text-[var(--danger-fg)]' : 'text-[var(--text-muted)]'].join(' ')} />
       <span className="min-w-0 flex-1">
-        <span className={['block text-sm font-semibold', danger ? 'text-rose-500' : 'text-[var(--text-primary)]'].join(' ')}>{title}</span>
+        <span className={['block text-sm font-medium', danger ? 'text-[var(--danger-fg)]' : 'text-[var(--text)]'].join(' ')}>{title}</span>
         <span className="block truncate text-xs text-[var(--text-muted)]">{desc}</span>
       </span>
       {to ? <ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-muted)]" /> : null}
@@ -167,10 +163,10 @@ export function Settings() {
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
         <div className="space-y-6">
           <AppearanceCard />
-          <GlassCard variant="mid" className="p-2! sm:p-2!">
+          <div className="card rounded-lg p-2">
             <RowLink icon={Info} title="About" desc="The project, GitHub, developer" to="/about" />
             <RowLink icon={LogOut} title="Log out" desc="Sign out of this device" onClick={logout} danger />
-          </GlassCard>
+          </div>
         </div>
         <PasswordCard />
       </div>

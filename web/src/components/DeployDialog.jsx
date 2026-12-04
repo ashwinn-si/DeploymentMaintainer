@@ -69,7 +69,7 @@ export function DeployDialog({ open, onClose, app }) {
       <BranchPicker repoFullName={app.repoFullName} value={branch} onChange={setBranch} />
 
       <div className="space-y-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Mode</span>
+        <span className="text-[13px] font-medium text-[var(--text-muted)]">Mode</span>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {MODES.map((m) => (
             <button
@@ -77,23 +77,23 @@ export function DeployDialog({ open, onClose, app }) {
               type="button"
               onClick={() => setMode(m.value)}
               className={[
-                'rounded-2xl border p-3 text-left transition-colors',
+                'rounded-lg border p-3 text-left transition-colors',
                 mode === m.value
-                  ? 'border-[var(--brand)] bg-[var(--brand-soft)]'
-                  : 'border-[var(--premium-border)] hover:bg-black/[0.03] dark:hover:bg-white/5',
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                  : 'border-[var(--border)] hover:bg-[var(--surface-subtle)]',
               ].join(' ')}
             >
-              <p className="text-sm font-medium text-[var(--text-primary)]">{m.label}</p>
+              <p className="text-sm font-medium text-[var(--text)]">{m.label}</p>
               <p className="text-xs text-[var(--text-muted)]">{m.description}</p>
             </button>
           ))}
         </div>
       </div>
 
-      <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[var(--premium-border)] p-3">
-        <input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} className="mt-1 h-4 w-4 accent-[var(--brand)]" />
+      <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-[var(--border)] p-3">
+        <input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} className="mt-1 h-4 w-4 accent-[var(--accent)]" />
         <span>
-          <span className="block text-sm font-medium text-[var(--text-primary)]">Force deploy</span>
+          <span className="block text-sm font-medium text-[var(--text)]">Force deploy</span>
           <span className="block text-xs text-[var(--text-muted)]">
             If an install, build, custom or health-check step fails, log it and keep going instead of stopping. The app may start broken.
           </span>
@@ -103,8 +103,8 @@ export function DeployDialog({ open, onClose, app }) {
       {enabledSteps.length ? (
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Steps that will run</span>
-            <Link to={serverPath(`/apps/${app.id}?tab=steps`)} onClick={onClose} className="text-xs font-medium text-[var(--brand)] hover:underline">
+            <span className="text-[13px] font-medium text-[var(--text-muted)]">Steps that will run</span>
+            <Link to={serverPath(`/apps/${app.id}?tab=steps`)} onClick={onClose} className="text-xs font-medium text-[var(--accent)] hover:underline">
               Edit steps
             </Link>
           </div>
@@ -119,7 +119,7 @@ export function DeployDialog({ open, onClose, app }) {
         </div>
       ) : null}
 
-      {error ? <p className="text-sm text-rose-500">{error}</p> : null}
+      {error ? <p className="text-sm text-[var(--danger-fg)]">{error}</p> : null}
     </Modal>
   );
 }

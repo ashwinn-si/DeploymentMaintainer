@@ -116,7 +116,7 @@ export function EnvEditor({ value = [], onChange }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Environment variables</span>
+        <span className="text-[13px] font-medium text-[var(--text-muted)]">Environment variables</span>
         <div className="flex items-center gap-2">
           <Button type="button" variant="ghost" size="sm" onClick={copyAll} disabled={!value.some((r) => r.key)}>
             <ClipboardCopy className="h-4 w-4" />
@@ -165,7 +165,7 @@ export function EnvEditor({ value = [], onChange }) {
                 <button
                   type="button"
                   onClick={() => toggleReveal(idx)}
-                  className="absolute right-0.5 top-1/2 flex h-[38px] w-[38px] -translate-y-1/2 items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  className="absolute right-0.5 top-1/2 flex h-[38px] w-[38px] -translate-y-1/2 items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text)]"
                   aria-label={revealed.has(idx) ? 'Hide value' : 'Reveal value'}
                 >
                   {revealed.has(idx) ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -174,7 +174,7 @@ export function EnvEditor({ value = [], onChange }) {
               <button
                 type="button"
                 onClick={() => removeRow(idx)}
-                className="mt-[2px] flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[var(--text-muted)] transition-colors hover:text-rose-500"
+                className="mt-[2px] flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-[var(--text-muted)] transition-colors hover:text-[var(--danger-fg)]"
                 aria-label="Remove variable"
               >
                 <Trash2 className="h-4 w-4" />

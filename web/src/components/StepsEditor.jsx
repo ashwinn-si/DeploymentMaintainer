@@ -38,23 +38,23 @@ function HealthEndpointHint({ path, port }) {
     }
   };
   return (
-    <div className="space-y-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-[var(--text-secondary)]">
-      <p className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-        <HeartPulse className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+    <div className="space-y-2 rounded-lg border border-[var(--warning-fg)]/30 bg-[var(--warning-bg)] p-4 text-xs text-[var(--text-secondary)]">
+      <p className="flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
+        <HeartPulse className="h-4 w-4 text-[var(--warning-fg)]" />
         Needs a health endpoint in your app
       </p>
       <p>
         Many projects have no endpoint to check. If yours doesn't, the check fails and the deploy is marked failed. Add one, expose it on the app's port, then turn this step on. Paste this into your editor or AI assistant:
       </p>
       <div className="relative">
-        <pre className="custom-scrollbar max-h-32 overflow-y-auto whitespace-pre-wrap rounded-xl border border-[var(--premium-border)] bg-base-100 p-3 pr-12 font-mono text-[11px] leading-relaxed text-[var(--text-primary)]">{prompt}</pre>
+        <pre className="custom-scrollbar max-h-32 overflow-y-auto whitespace-pre-wrap rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] p-3 pr-12 font-mono text-[11px] leading-relaxed text-[var(--text)]">{prompt}</pre>
         <button
           type="button"
           onClick={copy}
           aria-label="Copy prompt"
-          className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--premium-border)] bg-base-100 text-[var(--text-muted)] ui-transition hover:text-[var(--text-primary)]"
+          className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-muted)] ui-transition hover:text-[var(--text)]"
         >
-          {copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
+          {copied ? <Check className="h-4 w-4 text-[var(--success-fg)]" /> : <Copy className="h-4 w-4" />}
         </button>
       </div>
     </div>
@@ -76,12 +76,12 @@ function customIndices(value) {
 function StepRow({ step, index, onToggle, onConfigChange, children }) {
   const locked = LOCKED_TYPES.has(step.type);
   return (
-    <div className="surface-inset space-y-3 rounded-2xl border border-[var(--premium-border)] p-4">
+    <div className="card-subtle space-y-3 rounded-lg border border-[var(--border)] p-4">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Toggle checked={step.enabled} onChange={(v) => !locked && onToggle(index, v)} disabled={locked} />
           <div>
-            <p className="text-sm font-medium text-[var(--text-primary)]">{LABELS[step.type] ?? step.type}</p>
+            <p className="text-sm font-medium text-[var(--text)]">{LABELS[step.type] ?? step.type}</p>
             {locked ? <p className="text-xs text-[var(--text-muted)]">Always runs</p> : null}
           </div>
         </div>
@@ -134,7 +134,7 @@ export function StepsEditor({ value: rawValue = [], onChange, kind = 'node', por
           const indices = customIndices(value);
           const pos = indices.indexOf(index);
           return (
-            <div key={index} className="surface-inset space-y-3 rounded-2xl border border-[var(--premium-border)] p-4">
+            <div key={index} className="card-subtle space-y-3 rounded-lg border border-[var(--border)] p-4">
               <div className="flex items-center gap-3">
                 <Toggle checked={step.enabled} onChange={(v) => toggleAt(index, v)} />
                 <GripVertical className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
@@ -150,7 +150,7 @@ export function StepsEditor({ value: rawValue = [], onChange, kind = 'node', por
                     type="button"
                     disabled={pos === 0}
                     onClick={() => moveCustom(index, -1)}
-                    className="flex h-[38px] w-[38px] items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                    className="flex h-[38px] w-[38px] items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text)] disabled:opacity-30"
                     aria-label="Move up"
                   >
                     <ChevronUp className="h-4 w-4" />
@@ -159,7 +159,7 @@ export function StepsEditor({ value: rawValue = [], onChange, kind = 'node', por
                     type="button"
                     disabled={pos === indices.length - 1}
                     onClick={() => moveCustom(index, 1)}
-                    className="flex h-[38px] w-[38px] items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                    className="flex h-[38px] w-[38px] items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text)] disabled:opacity-30"
                     aria-label="Move down"
                   >
                     <ChevronDown className="h-4 w-4" />
@@ -167,7 +167,7 @@ export function StepsEditor({ value: rawValue = [], onChange, kind = 'node', por
                   <button
                     type="button"
                     onClick={() => removeAt(index)}
-                    className="flex h-[38px] w-[38px] items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-rose-500"
+                    className="flex h-[38px] w-[38px] items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--danger-fg)]"
                     aria-label="Remove step"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -209,8 +209,8 @@ export function StepsEditor({ value: rawValue = [], onChange, kind = 'node', por
         return <StepRow key={index} step={step} index={index} onToggle={toggleAt} onConfigChange={setConfigAt} />;
       })}
 
-      <div className="flex items-start gap-2 rounded-2xl bg-[var(--brand-soft)] px-4 py-3 text-xs text-[var(--text-secondary)]">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brand)]" />
+      <div className="flex items-start gap-2 rounded-lg bg-[var(--accent-soft)] px-4 py-3 text-xs text-[var(--text-secondary)]">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
         <span>Custom step commands run directly (shell:false) — pipes, <code>&amp;&amp;</code> and other shell operators aren't supported. Use one command per step.</span>
       </div>
 

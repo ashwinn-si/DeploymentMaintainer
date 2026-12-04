@@ -39,14 +39,14 @@ function StepIndicator({ labels, current }) {
           <li key={label} className="flex items-center gap-2">
             <span
               className={[
-                'flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold',
-                active || done ? 'bg-[var(--brand)] text-white' : 'bg-black/5 text-[var(--text-muted)] dark:bg-white/10',
+                'flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold',
+                active || done ? 'bg-[var(--accent)] text-[var(--accent-contrast)]' : 'bg-[var(--neutral-bg)] text-[var(--text-muted)]',
               ].join(' ')}
             >
               {i + 1}
             </span>
-            <span className={active ? 'font-medium text-[var(--text-primary)]' : 'text-[var(--text-muted)]'}>{label}</span>
-            {i < labels.length - 1 ? <span className="h-px w-4 bg-black/10 dark:bg-white/10" /> : null}
+            <span className={active ? 'font-medium text-[var(--text)]' : 'text-[var(--text-muted)]'}>{label}</span>
+            {i < labels.length - 1 ? <span className="h-px w-4 bg-[var(--neutral-bg)]" /> : null}
           </li>
         );
       })}
@@ -244,15 +244,15 @@ export function AddServerDialog({ open, onClose, mode = 'add', server = null, on
             <div className="space-y-3">
               {rotate ? (
                 <div className="space-y-1">
-                  <span className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Server ID (unchanged)</span>
-                  <p className="break-all font-mono text-sm text-[var(--text-primary)]">{serverId}</p>
+                  <span className="block text-[13px] font-medium text-[var(--text-muted)]">Server ID (unchanged)</span>
+                  <p className="break-all font-mono text-sm text-[var(--text)]">{serverId}</p>
                 </div>
               ) : null}
               <div className="space-y-2">
-                <span className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                <span className="block text-[13px] font-medium text-[var(--text-muted)]">
                   {rotate ? 'New SERVER_SECRET' : 'Add to the server'}
                 </span>
-                <pre className="custom-scrollbar overflow-x-auto whitespace-pre-wrap break-all rounded-2xl border border-[var(--premium-border)] bg-black/[0.03] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)] dark:bg-black/40">
+                <pre className="custom-scrollbar overflow-x-auto whitespace-pre-wrap break-all rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-3 font-mono text-xs leading-relaxed text-[var(--text)]">
                   {snippet}
                 </pre>
                 <div className="flex flex-wrap gap-2">
@@ -281,12 +281,12 @@ export function AddServerDialog({ open, onClose, mode = 'add', server = null, on
           {verifying ? (
             <Loader label={`Contacting ${rotate ? server?.url : trimmedUrl}`} />
           ) : success ? (
-            <p className="flex items-center gap-2 text-sm text-teal-600 dark:text-teal-400">
+            <p className="flex items-center gap-2 text-sm text-[var(--success-fg)]">
               <CheckCircle2 className="h-4 w-4" />
               Verified.
             </p>
           ) : error ? (
-            <div className="flex items-start gap-2 rounded-2xl border border-rose-500/20 bg-rose-500/10 p-3 text-sm text-rose-600 dark:text-rose-400">
+            <div className="flex items-start gap-2 rounded-lg border border-[var(--danger-fg)]/30 bg-[var(--danger-bg)] p-3 text-sm text-[var(--danger-fg)]">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>

@@ -25,7 +25,7 @@ function toLocalInput(date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-const INPUT_CLASS = 'field-base min-h-[44px] w-full rounded-2xl px-3.5 py-2.5 text-sm text-[var(--text-primary)] outline-none';
+const INPUT_CLASS = 'field-base min-h-[44px] w-full rounded-lg px-3.5 py-2.5 text-sm text-[var(--text)] outline-none';
 
 export function LogExport({ appId, appName }) {
   const { api } = useServer();
@@ -67,9 +67,9 @@ export function LogExport({ appId, appName }) {
   };
 
   return (
-    <div className="space-y-3 rounded-2xl border border-[var(--premium-border)] p-3 sm:p-4">
+    <div className="space-y-3 rounded-lg border border-[var(--border)] p-3 sm:p-4">
       <div>
-        <p className="text-sm font-semibold text-[var(--text-primary)]">Export logs</p>
+        <p className="text-sm font-semibold text-[var(--text)]">Export logs</p>
         <p className="text-xs text-[var(--text-muted)]">
           Download the log files for a time range, including rotated files.
           {rotation?.averageRotationMs
@@ -86,15 +86,15 @@ export function LogExport({ appId, appName }) {
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">From</span>
+          <span className="text-[13px] font-medium text-[var(--text-muted)]">From</span>
           <input type="datetime-local" className={INPUT_CLASS} value={from} onChange={(e) => setFrom(e.target.value)} />
         </label>
         <label className="space-y-1.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">To (blank = now)</span>
+          <span className="text-[13px] font-medium text-[var(--text-muted)]">To (blank = now)</span>
           <input type="datetime-local" className={INPUT_CLASS} value={to} onChange={(e) => setTo(e.target.value)} />
         </label>
       </div>
-      {invalid ? <p className="text-xs text-rose-500">"From" must be before "To".</p> : null}
+      {invalid ? <p className="text-xs text-[var(--danger-fg)]">"From" must be before "To".</p> : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs tabs={STREAMS} value={stream} onChange={setStream} />
         <Button size="sm" loading={exporting} disabled={invalid} onClick={handleExport}>

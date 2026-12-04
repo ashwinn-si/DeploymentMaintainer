@@ -100,11 +100,9 @@ export function DeploymentDetail() {
                 Rollback to this
               </Button>
             ) : null}
-            <Link to={serverPath(`/apps/${deployment.appId}`)}>
-              <Button size="sm" variant="ghost">
-                View app
-              </Button>
-            </Link>
+            <Button size="sm" variant="ghost" onClick={() => navigate(serverPath(`/apps/${deployment.appId}`))}>
+              View app
+            </Button>
           </>
         }
       >
@@ -119,47 +117,47 @@ export function DeploymentDetail() {
       </PageHeader>
 
       {autoRollbackDeployment ? (
-        <GlassCard variant="light" className="flex items-center gap-3 border border-amber-500/20 bg-amber-500/10">
-          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+        <div className="flex items-center gap-3 rounded-lg border border-[var(--warning-fg)]/30 bg-[var(--warning-bg)] px-4 py-3">
+          <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--warning-fg)]" />
           <p className="text-sm text-[var(--text-secondary)]">
             This failure triggered an auto-rollback.{' '}
-            <Link to={serverPath(`/deployments/${autoRollbackDeployment.id}`)} className="font-medium text-[var(--brand)] hover:underline">
+            <Link to={serverPath(`/deployments/${autoRollbackDeployment.id}`)} className="font-medium text-[var(--accent)] hover:underline">
               View deployment #{autoRollbackDeployment.number}
             </Link>
           </p>
-        </GlassCard>
+        </div>
       ) : null}
 
       {deployment.autoRollbackOf ? (
-        <GlassCard variant="light" className="flex items-center gap-3 border border-amber-500/20 bg-amber-500/10">
-          <Undo2 className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+        <div className="flex items-center gap-3 rounded-lg border border-[var(--warning-fg)]/30 bg-[var(--warning-bg)] px-4 py-3">
+          <Undo2 className="h-4 w-4 shrink-0 text-[var(--warning-fg)]" />
           <p className="text-sm text-[var(--text-secondary)]">
             This is an automatic rollback triggered by a failed health check on a previous deploy.
           </p>
-        </GlassCard>
+        </div>
       ) : null}
 
       {deployment.restoredPrevious ? (
-        <GlassCard variant="light" className="flex items-center gap-3 border border-teal-500/20 bg-teal-500/10">
-          <Undo2 className="h-4 w-4 shrink-0 text-teal-600 dark:text-teal-400" />
+        <div className="flex items-center gap-3 rounded-lg border border-[var(--success-fg)]/30 bg-[var(--success-bg)] px-4 py-3">
+          <Undo2 className="h-4 w-4 shrink-0 text-[var(--success-fg)]" />
           <p className="text-sm text-[var(--text-secondary)]">
             This deploy failed after the new build went live, so the previous version was restored automatically. The app is serving the commit it had before.
           </p>
-        </GlassCard>
+        </div>
       ) : null}
 
       {(status ?? deployment.status) === 'failed' && deployment.error ? (
-        <GlassCard variant="light" className="border border-rose-500/20 bg-rose-500/10">
-          <p className="mb-1 text-sm font-semibold text-rose-600 dark:text-rose-400">Deployment failed</p>
+        <div className="rounded-lg border border-[var(--danger-fg)]/30 bg-[var(--danger-bg)] px-4 py-3">
+          <p className="mb-1 text-sm font-semibold text-[var(--danger-fg)]">Deployment failed</p>
           <p className="text-sm text-[var(--text-secondary)]">{deployment.error}</p>
-        </GlassCard>
+        </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+      <div className="card grid grid-cols-1 gap-px overflow-hidden rounded-lg bg-[var(--border)] text-sm sm:grid-cols-2 lg:grid-cols-4 [&>div]:bg-[var(--surface)] [&>div]:px-4 [&>div]:py-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Commit</p>
+          <p className="mb-0.5 text-[13px] text-[var(--text-muted)]">Commit</p>
           {commitUrl ? (
-            <a href={commitUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1 font-mono text-[var(--brand)] hover:underline">
+            <a href={commitUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1 font-mono text-[var(--accent)] hover:underline">
               {shortSha(deployment.commitSha)}
               <ExternalLink className="h-3 w-3" />
             </a>
@@ -168,17 +166,17 @@ export function DeploymentDetail() {
           )}
         </div>
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Previous → new</p>
+          <p className="mb-0.5 text-[13px] text-[var(--text-muted)]">Previous → new</p>
           <p className="font-mono">
             {shortSha(deployment.previousSha)} → {shortSha(deployment.commitSha)}
           </p>
         </div>
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Started</p>
+          <p className="mb-0.5 text-[13px] text-[var(--text-muted)]">Started</p>
           <p>{formatRelativeTime(deployment.createdAt)}</p>
         </div>
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Duration</p>
+          <p className="mb-0.5 text-[13px] text-[var(--text-muted)]">Duration</p>
           <p>
             {formatDuration(
               deployment.durationMs ??

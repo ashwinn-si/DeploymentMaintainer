@@ -44,7 +44,7 @@ export function RepoPicker({ value, onChange }) {
       </div>
 
       {error ? (
-        <div className="surface-inset rounded-2xl p-4 text-sm text-rose-500">
+        <div className="card-subtle rounded-lg p-4 text-sm text-[var(--danger-fg)]">
           {error.status === 503
             ? 'GitHub token is not configured on the server — ask an admin to set GITHUB_TOKEN.'
             : error.message}
@@ -59,14 +59,14 @@ export function RepoPicker({ value, onChange }) {
             type="button"
             onClick={() => onChange(repo.fullName)}
             className={[
-              'flex w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left transition-colors',
+              'flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left transition-colors',
               value === repo.fullName
-                ? 'border-[var(--brand)] bg-[var(--brand-soft)]'
-                : 'border-[var(--premium-border)] hover:bg-black/[0.03] dark:hover:bg-white/5',
+                ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                : 'border-[var(--border)] hover:bg-[var(--surface-subtle)]',
             ].join(' ')}
           >
             <div className="min-w-0">
-              <p className="flex items-center gap-1.5 truncate text-sm font-medium text-[var(--text-primary)]">
+              <p className="flex items-center gap-1.5 truncate text-sm font-medium text-[var(--text)]">
                 <Github className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
                 <span className="truncate">{repo.fullName}</span>
                 {repo.private ? <Lock className="h-3 w-3 shrink-0 text-[var(--text-muted)]" /> : null}
