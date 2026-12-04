@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Monochrome apps screen with color</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#fff}
+a{color:#0a0a0a;text-decoration:none}a:hover{color:#444}
+</style>
+</helmet>
+<div style="min-height: 860px; background: #fafafa; color: #0a0a0a; font-family: Inter, system-ui, sans-serif; font-size: 14px">
+  <header style="background: #fff; border-bottom: 1px solid #eaeaea">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; gap: 12px; height: 56px; flex-wrap: wrap">
+      <div style="width: 24px; height: 24px; background: {{accent}}; border-radius: 6px"></div>
+      <span style="font-weight: 600">Deploy Maintainer</span>
+      <span style="color: #d4d4d4; font-size: 20px">/</span>
+      <button style="display: flex; align-items: center; gap: 8px; background: none; border: none; font: inherit; font-weight: 500; padding: 6px 8px; border-radius: 6px; cursor: pointer">prod-ec2 <span style="font-size: 11px; color: #666">▾</span></button>
+      <span style="display: inline-flex; align-items: center; gap: 6px; background: #ecfdf3; color: #15803d; font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 999px"><span style="width: 6px; height: 6px; border-radius: 9px; background: #16a34a"></span>online</span>
+      <div style="flex: 1"></div>
+      <label style="display: flex; align-items: center; gap: 8px; border: 1px solid #eaeaea; border-radius: 6px; padding: 0 10px; height: 32px; color: #666; width: 220px; background: #fafafa">
+        <span style="font-size: 13px">Search…</span><span style="margin-left: auto; font-size: 11px; border: 1px solid #eaeaea; background: #fff; border-radius: 4px; padding: 0 4px">⌘K</span>
+      </label>
+      <div style="width: 28px; height: 28px; border-radius: 999px; background: {{accentSoft}}; color: {{accent}}; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">AS</div>
+    </div>
+    <nav style="max-width: 1200px; margin: 0 auto; padding: 0 16px; display: flex; gap: 4px; overflow-x: auto">
+      <a href="#" style="padding: 12px; border-bottom: 2px solid {{accent}}; font-weight: 500">Apps</a>
+      <a href="#" style="padding: 12px; color: #666">Deployments <span style="display: inline-block; width: 6px; height: 6px; border-radius: 9px; background: #2563eb; margin-left: 4px; vertical-align: middle"></span></a>
+      <a href="#" style="padding: 12px; color: #666">Ports &amp; routes</a>
+      <a href="#" style="padding: 12px; color: #666">Analytics</a>
+      <a href="#" style="padding: 12px; color: #666">Resources</a>
+      <a href="#" style="padding: 12px; color: #666">Settings</a>
+    </nav>
+  </header>
+
+  <main style="max-width: 1200px; margin: 0 auto; padding: 32px 24px; display: flex; flex-direction: column; gap: 28px">
+    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+      <div style="flex: 1">
+        <h1 style="margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.03em">Apps</h1>
+        <p style="margin: 4px 0 0; color: #666">Every GitHub repo deployed on this server.</p>
+      </div>
+      <button style="height: 36px; padding: 0 14px; border: 1px solid #eaeaea; background: #fff; border-radius: 6px; font: inherit; font-weight: 500; cursor: pointer">Import</button>
+      <button style="height: 36px; padding: 0 14px; border: none; background: {{accent}}; color: #fff; border-radius: 6px; font: inherit; font-weight: 500; cursor: pointer">+ New app</button>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+      <sc-for list="{{stats}}" as="s" hint-placeholder-count="4">
+        <div style="background: #fff; border: 1px solid #eaeaea; border-radius: 8px; padding: 16px 18px; display: flex; gap: 14px; align-items: flex-start">
+          <span style="width: 32px; height: 32px; border-radius: 8px; background: {{s.bg}}; color: {{s.fg}}; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none">{{s.icon}}</span>
+          <div>
+            <div style="font-size: 13px; color: #666">{{s.label}}</div>
+            <div style="font-size: 24px; font-weight: 600; letter-spacing: -0.02em; margin-top: 2px">{{s.value}}</div>
+            <div style="font-size: 12px; color: {{s.subColor}}; margin-top: 2px">{{s.sub}}</div>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px">
+      <section style="flex: 999 1 560px; min-width: 0; background: #fff; border: 1px solid #eaeaea; border-radius: 8px; overflow-x: auto">
+        <div style="display: grid; grid-template-columns: 2fr 1.5fr 1fr 0.9fr 88px; gap: 16px; padding: 10px 20px; background: #fafafa; border-bottom: 1px solid #eaeaea; font-size: 12px; color: #666; min-width: 660px">
+          <span>Name</span><span>Source</span><span>Status</span><span>Last deploy</span><span></span>
+        </div>
+        <sc-for list="{{apps}}" as="app" hint-placeholder-count="4">
+          <div style="display: grid; grid-template-columns: 2fr 1.5fr 1fr 0.9fr 88px; gap: 16px; align-items: center; padding: 14px 20px; border-bottom: 1px solid #f0f0f0; min-width: 660px">
+            <div style="display: flex; gap: 12px; align-items: center; min-width: 0">
+              <span style="width: 32px; height: 32px; border-radius: 8px; background: {{app.avBg}}; color: {{app.avFg}}; display: flex; align-items: center; justify-content: center; font-weight: 600; flex: none">{{app.initial}}</span>
+              <div style="min-width: 0">
+                <div style="font-weight: 500">{{app.name}}</div>
+                <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #666">{{app.url}}</div>
+              </div>
+            </div>
+            <div style="min-width: 0; font-size: 13px">
+              <div>{{app.repo}}</div>
+              <div style="display: flex; gap: 6px; align-items: center; margin-top: 2px">
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: {{accent}}; background: {{accentSoft}}; padding: 1px 6px; border-radius: 4px">{{app.branch}}</span>
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #666">{{app.sha}}</span>
+              </div>
+            </div>
+            <div>
+              <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; padding: 3px 10px; border-radius: 999px; background: {{app.pillBg}}; color: {{app.pillFg}}"><span style="width: 6px; height: 6px; border-radius: 9px; background: {{app.pillFg}}"></span>{{app.status}}</span>
+            </div>
+            <div style="font-size: 13px; color: #666">{{app.when}}</div>
+            <button style="height: 30px; border: 1px solid #eaeaea; background: #fff; border-radius: 6px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer">Deploy</button>
+          </div>
+        </sc-for>
+      </section>
+
+      <aside style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 24px">
+        <div style="background: #fff; border: 1px solid #eaeaea; border-radius: 8px; padding: 20px">
+          <div style="font-weight: 600; margin-bottom: 10px">Recent activity</div>
+          <sc-for list="{{activity}}" as="a" hint-placeholder-count="4">
+            <div style="display: flex; gap: 10px; padding: 8px 0; font-size: 13px">
+              <span style="width: 8px; height: 8px; margin-top: 6px; border-radius: 999px; background: {{a.dot}}; box-shadow: 0 0 0 3px {{a.ring}}; flex: none"></span>
+              <div style="flex: 1"><div><b style="font-weight: 500">{{a.app}}</b> {{a.text}}</div><div style="color: #666; font-size: 12px">{{a.when}}</div></div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="background: #fff; border: 1px solid #eaeaea; border-radius: 8px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+          <div style="font-weight: 600">Server</div>
+          <sc-for list="{{meters}}" as="m" hint-placeholder-count="3">
+            <div>
+              <div style="display: flex; justify-content: space-between; font-size: 13px; color: #666; margin-bottom: 6px"><span>{{m.label}}</span><span style="color: #0a0a0a; font-family: 'JetBrains Mono', monospace">{{m.pct}}</span></div>
+              <div style="height: 6px; background: #f0f0f0; border-radius: 999px"><div style="height: 6px; width: {{m.pct}}; background: {{m.color}}; border-radius: 999px"></div></div>
+            </div>
+          </sc-for>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#c2410c","options":["#c2410c","#2563eb","#7c3aed","#047857"]},"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#c2410c';
+    const accentSoft = accent + '14';
+    const pill = {
+      online: { pillBg: '#ecfdf3', pillFg: '#15803d', dot: '#16a34a', ring: '#dcfce7' },
+      deploying: { pillBg: '#eff6ff', pillFg: '#1d4ed8', dot: '#2563eb', ring: '#dbeafe' },
+      failed: { pillBg: '#fef2f2', pillFg: '#b91c1c', dot: '#dc2626', ring: '#fee2e2' },
+    };
+    const av = [
+      { avBg: '#fff7ed', avFg: '#c2410c' },
+      { avBg: '#eef2ff', avFg: '#4338ca' },
+      { avBg: '#f0fdfa', avFg: '#0f766e' },
+      { avBg: '#fdf4ff', avFg: '#a21caf' },
+    ];
+    const apps = [
+      { name: 'shop-api', url: '/shop-api', repo: 'acme/shop-api', branch: 'main', sha: 'a1b2c3d', status: 'online', when: '2h ago' },
+      { name: 'marketing-site', url: '/marketing', repo: 'acme/web', branch: 'main', sha: '9f0e1d2', status: 'online', when: '1d ago' },
+      { name: 'billing-worker', url: 'localhost:4003', repo: 'acme/billing', branch: 'release', sha: '44be7a0', status: 'deploying', when: 'just now' },
+      { name: 'admin-panel', url: '/admin', repo: 'acme/admin', branch: 'dev', sha: 'e91f0aa', status: 'failed', when: '35m ago' },
+    ].map((a, i) => ({ ...a, ...pill[a.status], ...av[i], initial: a.name[0].toUpperCase() }));
+    const ev = (app, text, when, s) => ({ app, text, when, dot: pill[s].dot, ring: pill[s].ring });
+    return {
+      accent,
+      accentSoft,
+      apps,
+      stats: [
+        { label: 'Apps', value: '4', sub: '3 healthy', icon: '▦', bg: accentSoft, fg: accent, subColor: '#15803d' },
+        { label: 'Deploys today', value: '12', sub: '1 failed', icon: '↑', bg: '#eff6ff', fg: '#1d4ed8', subColor: '#b91c1c' },
+        { label: 'Requests (24h)', value: '48.2k', sub: '+8% vs yesterday', icon: '∿', bg: '#f5f3ff', fg: '#6d28d9', subColor: '#15803d' },
+        { label: 'Uptime', value: '41d', sub: 'since last reboot', icon: '◷', bg: '#f0fdfa', fg: '#0f766e', subColor: '#666' },
+      ],
+      activity: [
+        ev('billing-worker', 'deploying #31', 'now', 'deploying'),
+        ev('admin-panel', 'failed at Build', '35m ago', 'failed'),
+        ev('shop-api', 'deployed #58', '2h ago', 'online'),
+        ev('marketing-site', 'deployed #12', '1d ago', 'online'),
+      ],
+      meters: [
+        { label: 'CPU', pct: '34%', color: '#14b8a6' },
+        { label: 'Memory', pct: '58%', color: '#6366f1' },
+        { label: 'Disk', pct: '61%', color: '#f59e0b' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>
