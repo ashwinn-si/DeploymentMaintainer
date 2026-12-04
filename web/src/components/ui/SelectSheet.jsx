@@ -12,14 +12,14 @@ export function SelectSheet({ label, value, onChange, options, placeholder = 'Se
   return (
     <div className="space-y-1.5">
       {label ? (
-        <span className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">{label}</span>
+        <span className="block text-[13px] font-medium text-fg-secondary">{label}</span>
       ) : null}
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex min-h-[44px] w-full items-center justify-between rounded-2xl field-base ui-transition hover:bg-base-300 px-4 py-2.5 text-sm text-[var(--text-primary)] shadow-xs"
+        className="flex min-h-9 w-full items-center justify-between rounded-md field-base px-3 py-1.5 text-sm text-fg max-sm:min-h-10"
       >
-        <span className={selected ? '' : 'text-[var(--text-muted)]'}>{selected ? selected.label : placeholder}</span>
+        <span className={selected ? '' : 'text-muted-fg'}>{selected ? selected.label : placeholder}</span>
         <span className="select-caret" aria-hidden="true" />
       </button>
 
@@ -38,16 +38,16 @@ export function SelectSheet({ label, value, onChange, options, placeholder = 'Se
                 setQuery('');
               }}
               className={[
-                'w-full rounded-xl px-3.5 py-2.5 text-left text-sm transition-colors',
+                'w-full rounded-md px-3 py-2 text-left text-sm transition-colors duration-150',
                 opt.value === value
-                  ? 'bg-[var(--brand-soft)] font-medium text-[var(--text-primary)]'
-                  : 'text-[var(--text-secondary)] hover:bg-black/5 dark:hover:bg-white/5',
+                  ? 'bg-accent-soft font-medium text-fg'
+                  : 'text-fg-secondary hover:bg-surface-subtle',
               ].join(' ')}
             >
               {opt.label}
             </button>
           ))}
-          {filtered.length === 0 ? <p className="px-3.5 py-2.5 text-sm text-[var(--text-muted)]">No matches</p> : null}
+          {filtered.length === 0 ? <p className="px-3 py-2 text-sm text-muted-fg">No matches</p> : null}
         </div>
       </Modal>
     </div>

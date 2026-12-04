@@ -42,16 +42,16 @@ function renderApp() {
               position="bottom-center"
               toastOptions={{
                 style: {
-                  background: 'var(--overlay-bg)',
-                  backdropFilter: 'blur(6px)',
-                  border: '1px solid var(--premium-border)',
-                  boxShadow: 'var(--shadow-lifted)',
-                  borderRadius: '0.9rem',
+                  background: 'var(--surface)',
+                  border: '1px solid var(--border)',
+                  boxShadow: 'var(--shadow-overlay)',
+                  borderRadius: '8px',
+                  fontSize: '14px',
                   fontWeight: 500,
-                  color: 'var(--text-primary)',
+                  color: 'var(--text)',
                 },
-                success: { iconTheme: { primary: 'var(--brand)', secondary: 'var(--surface-bg)' } },
-                error: { iconTheme: { primary: '#DC2626', secondary: 'var(--surface-bg)' } },
+                success: { iconTheme: { primary: 'var(--success-fg)', secondary: 'var(--surface)' } },
+                error: { iconTheme: { primary: 'var(--danger-fg)', secondary: 'var(--surface)' } },
               }}
             />
           </BrowserRouter>

@@ -1,8 +1,7 @@
 import { useId } from 'react';
 
 const FIELD_BASE =
-  'field-base w-full min-h-[44px] rounded-2xl px-3.5 sm:px-4 py-2.5 sm:py-3 shadow-xs outline-none ' +
-  'text-[var(--text-primary)] font-mono text-sm';
+  'field-base w-full min-h-9 rounded-md px-3 py-2 outline-none text-fg font-mono text-[13px]';
 
 export function Textarea({ label, hint, error, className = '', id, rows = 4, ...rest }) {
   const autoId = useId();
@@ -11,18 +10,19 @@ export function Textarea({ label, hint, error, className = '', id, rows = 4, ...
   return (
     <div className="space-y-1.5">
       {label ? (
-        <label htmlFor={inputId} className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+        <label htmlFor={inputId} className="block text-[13px] font-medium text-fg-secondary">
           {label}
         </label>
       ) : null}
       <textarea
         id={inputId}
         rows={rows}
-        className={[FIELD_BASE, error ? 'ring-2 ring-rose-500/50' : '', className].filter(Boolean).join(' ')}
+        aria-invalid={error ? 'true' : undefined}
+        className={[FIELD_BASE, className].filter(Boolean).join(' ')}
         {...rest}
       />
-      {hint && !error ? <p className="text-xs text-[var(--text-muted)]">{hint}</p> : null}
-      {error ? <p className="text-xs text-rose-500">{error}</p> : null}
+      {hint && !error ? <p className="text-xs text-muted-fg">{hint}</p> : null}
+      {error ? <p className="text-xs text-danger-fg">{error}</p> : null}
     </div>
   );
 }

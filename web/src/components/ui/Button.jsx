@@ -2,16 +2,16 @@ import { forwardRef } from 'react';
 import { Loader2 } from 'lucide-react';
 
 const SIZES = {
-  sm: 'min-h-[44px] px-3.5 py-1.5 text-sm',
-  md: 'min-h-[44px] px-5 py-2.5 text-sm sm:text-base',
-  lg: 'min-h-[48px] px-6 py-3 text-base',
-  icon: 'min-h-[44px] min-w-[44px] p-2.5',
+  sm: 'min-h-8 px-3 text-[13px] max-sm:min-h-10',
+  md: 'min-h-9 px-4 text-sm max-sm:min-h-10',
+  lg: 'min-h-10 px-5 text-sm max-sm:min-h-10',
+  icon: 'min-h-9 min-w-9 p-2 max-sm:min-h-10 max-sm:min-w-10',
 };
 
 const VARIANTS = {
-  primary: 'btn-primary-cta',
+  primary: 'border border-transparent bg-accent text-accent-contrast hover:bg-accent-hover',
   ghost: 'btn-quiet',
-  danger: 'bg-error text-error-content hover:brightness-95 shadow-md shadow-error/20',
+  danger: 'border border-transparent bg-[var(--danger-solid)] text-white hover:brightness-90',
 };
 
 export const Button = forwardRef(function Button(
@@ -19,9 +19,9 @@ export const Button = forwardRef(function Button(
   ref
 ) {
   const classes = [
-    'btn-base inline-flex items-center justify-center gap-2',
-    'active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none',
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--premium-ring)]',
+    'btn-base inline-flex items-center justify-center gap-2 whitespace-nowrap',
+    'disabled:opacity-50 disabled:pointer-events-none',
+    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
     SIZES[size] ?? SIZES.md,
     VARIANTS[variant] ?? VARIANTS.primary,
     className,

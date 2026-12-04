@@ -2,8 +2,7 @@ import { useId, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 
 const FIELD_BASE =
-  'field-base w-full min-h-[44px] rounded-2xl py-2.5 sm:py-3 shadow-xs outline-none ' +
-  'text-[var(--text-primary)]';
+  'field-base w-full min-h-9 rounded-md py-1.5 text-sm outline-none text-fg max-sm:min-h-10';
 
 export function Input({ label, hint, icon: Icon, error, className = '', id, ...rest }) {
   const autoId = useId();
@@ -14,17 +13,18 @@ export function Input({ label, hint, icon: Icon, error, className = '', id, ...r
   return (
     <div className="space-y-1.5">
       {label ? (
-        <label htmlFor={inputId} className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+        <label htmlFor={inputId} className="block text-[13px] font-medium text-fg-secondary">
           {label}
         </label>
       ) : null}
       <div className="relative">
         {Icon ? (
-          <Icon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+          <Icon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-fg" />
         ) : null}
         <input
           id={inputId}
-          className={[FIELD_BASE, Icon ? 'pl-11' : 'pl-3.5 sm:pl-4', isPassword ? 'pr-11' : 'pr-3.5 sm:pr-4', error ? 'ring-2 ring-rose-500/50' : '', className]
+          aria-invalid={error ? 'true' : undefined}
+          className={[FIELD_BASE, Icon ? 'pl-9' : 'pl-3', isPassword ? 'pr-10' : 'pr-3', className]
             .filter(Boolean)
             .join(' ')}
           {...rest}
@@ -36,14 +36,14 @@ export function Input({ label, hint, icon: Icon, error, className = '', id, ...r
             onClick={() => setRevealed((v) => !v)}
             aria-label={revealed ? 'Hide password' : 'Show password'}
             aria-pressed={revealed}
-            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-fg transition-colors hover:text-fg"
           >
             {revealed ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
         ) : null}
       </div>
-      {hint && !error ? <p className="text-xs text-[var(--text-muted)]">{hint}</p> : null}
-      {error ? <p className="text-xs text-rose-500">{error}</p> : null}
+      {hint && !error ? <p className="text-xs text-muted-fg">{hint}</p> : null}
+      {error ? <p className="text-xs text-danger-fg">{error}</p> : null}
     </div>
   );
 }

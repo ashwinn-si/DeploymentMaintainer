@@ -1,4 +1,4 @@
-export function Sparkline({ data = [], width = 120, height = 32, color = 'var(--data-teal)', className = '' }) {
+export function Sparkline({ data = [], width = 120, height = 32, color = 'var(--metric-cpu)', className = '' }) {
   if (data.length < 2) {
     return <div style={{ width, height }} className={className} />;
   }

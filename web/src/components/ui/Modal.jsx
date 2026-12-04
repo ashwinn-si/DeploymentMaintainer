@@ -10,6 +10,9 @@ const SIZES = {
   xl: 'sm:max-w-2xl',
 };
 
+const FOCUSABLE =
+  'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
 function useIsMobile() {
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : false
@@ -32,19 +35,47 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }) {
   // Depends on `open` only: re-running on every onClose identity change would steal focus from inputs while typing.
   useEffect(() => {
     if (!open) return undefined;
+    const previouslyFocused = document.activeElement;
+    const getFocusable = () =>
+      Array.from(sheetRef.current?.querySelectorAll(FOCUSABLE) ?? []).filter(
+        (el) => !el.disabled && el.offsetParent !== null
+      );
     const onKey = (e) => {
-      if (e.key === 'Escape') onCloseRef.current?.();
+      if (e.key === 'Escape') {
+        onCloseRef.current?.();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const items = getFocusable();
+      if (items.length === 0) {
+        e.preventDefault();
+        sheetRef.current?.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      if (!sheetRef.current?.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      } else if (e.shiftKey && (active === first || active === sheetRef.current)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener('keydown', onKey);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const focusable = sheetRef.current?.querySelector(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-    );
-    (focusable ?? sheetRef.current)?.focus();
+    (getFocusable()[0] ?? sheetRef.current)?.focus();
     return () => {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = prevOverflow;
+      if (previouslyFocused instanceof HTMLElement && document.contains(previouslyFocused)) {
+        previouslyFocused.focus();
+      }
     };
   }, [open]);
 
@@ -53,11 +84,11 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }) {
       {open ? (
         <div className="fixed inset-0 z-[9999] flex items-end justify-center sm:items-center">
           <motion.div
-            className="absolute inset-0 bg-neutral/50 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/40"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.15 }}
             onClick={onClose}
           />
           <motion.div
@@ -72,43 +103,41 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }) {
             onDragEnd={(_, info) => {
               if (info.offset.y > 100 || info.velocity.y > 400) onClose?.();
             }}
-            initial={{ y: '100%', scale: 0.98, opacity: 0.8 }}
-            animate={{ y: 0, scale: 1, opacity: 1 }}
-            exit={{ y: '100%', scale: 0.98, opacity: 0.8 }}
-            transition={{ type: 'spring', damping: 30, stiffness: 320 }}
+            initial={isMobile ? { y: '100%' } : { y: 4, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={isMobile ? { y: '100%' } : { y: 4, opacity: 0 }}
+            transition={isMobile ? { type: 'spring', damping: 32, stiffness: 340 } : { duration: 0.15, ease: 'easeOut' }}
             className={[
               'relative flex w-full flex-col overflow-hidden',
               'max-h-[90dvh] sm:max-h-[85vh]',
-              'rounded-t-[28px] sm:rounded-3xl',
-              'surface-overlay shadow-[0_25px_60px_-15px_rgba(15,23,42,0.25)]',
+              'rounded-t-xl sm:rounded-xl',
+              'overlay outline-none',
               SIZES[size] ?? SIZES.md,
             ].join(' ')}
           >
-            <div className="animate-modal-shimmer pointer-events-none absolute inset-y-0 left-0 z-20 w-1/3 bg-gradient-to-r from-transparent via-[var(--brand-soft)] to-transparent" />
-
-            <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-base-300 sm:hidden" />
+            <div className="mx-auto mt-3 h-1 w-10 shrink-0 rounded-full bg-border-strong sm:hidden" />
 
             {title ? (
-              <div className="relative z-10 flex shrink-0 items-center justify-between gap-3 border-b border-[var(--premium-border)] bg-base-200 px-6 py-4">
-                <h2 className="text-xl font-bold tracking-tight text-[var(--text-primary)] sm:text-2xl">{title}</h2>
+              <div className="relative flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 py-4">
+                <h2 className="text-base font-semibold tracking-tight text-fg">{title}</h2>
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="Close"
-                  className="flex h-10 w-10 items-center justify-center rounded-2xl text-[var(--text-muted)] transition-colors hover:bg-base-300"
+                  className="flex h-8 w-8 items-center justify-center rounded-md text-muted-fg transition-colors duration-150 hover:bg-surface-subtle hover:text-fg"
                 >
-                  <X className="h-5 w-5" />
+                  <X className="h-4 w-4" />
                 </button>
               </div>
             ) : null}
 
-            <div className="custom-scrollbar relative z-10 flex-1 space-y-4 overflow-y-auto overscroll-contain px-6 py-5 text-[var(--text-secondary)]">
+            <div className="custom-scrollbar relative flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4 text-fg-secondary">
               {children}
             </div>
 
             {footer ? (
               <div
-                className="relative z-10 flex shrink-0 flex-col-reverse gap-3 border-t border-[var(--premium-border)] bg-base-200 px-6 py-4 sm:flex-row sm:justify-end"
+                className="relative flex shrink-0 flex-col-reverse gap-3 border-t border-border px-5 py-4 sm:flex-row sm:justify-end"
                 style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
               >
                 {footer}

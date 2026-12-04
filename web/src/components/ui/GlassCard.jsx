@@ -1,13 +1,12 @@
-import { motion } from 'framer-motion';
-
+// Name kept for existing imports; renders the flat bordered card from the new design system.
 const VARIANTS = {
-  strong: 'surface-overlay rounded-2xl',
-  mid: 'surface rounded-2xl',
-  light: 'surface-inset rounded-xl',
+  strong: 'overlay rounded-lg',
+  mid: 'card',
+  light: 'card-subtle',
 };
 
 export function GlassCard({
-  as: Component = motion.div,
+  as: Component = 'div',
   variant = 'mid',
   interactive = false,
   className = '',
@@ -16,26 +15,17 @@ export function GlassCard({
 }) {
   const classes = [
     VARIANTS[variant] ?? VARIANTS.mid,
-    'p-5 sm:p-6 transition-colors duration-200',
-    interactive ? 'surface-interactive cursor-pointer' : '',
+    'p-5',
+    interactive
+      ? 'cursor-pointer transition-colors duration-150 hover:border-border-strong hover:bg-surface-subtle'
+      : '',
     className,
   ]
     .filter(Boolean)
     .join(' ');
 
-  const motionProps = interactive
-    ? { whileHover: { y: -2 }, whileTap: { scale: 0.99 } }
-    : {};
-
   return (
-    <Component
-      className={classes}
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, ease: 'easeOut' }}
-      {...motionProps}
-      {...rest}
-    >
+    <Component className={classes} {...rest}>
       {children}
     </Component>
   );
