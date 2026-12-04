@@ -21,9 +21,9 @@ const POLL_MS = 15000;
 const SUMMARY_POLL_MS = 30000;
 
 const STATUS = {
-  online: { tone: 'teal', label: 'online' },
-  offline: { tone: 'rose', label: 'offline' },
-  unauthorized: { tone: 'amber', label: 'secret rejected' },
+  online: { tone: 'success', label: 'online' },
+  offline: { tone: 'danger', label: 'offline' },
+  unauthorized: { tone: 'warning', label: 'secret rejected' },
 };
 
 function useSummary(server) {
@@ -94,14 +94,14 @@ function KebabMenu({ server, onAction }) {
         aria-label={`Actions for ${server.name}`}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[var(--text-muted)] transition-colors hover:bg-black/5 hover:text-[var(--text-primary)] active:scale-95 dark:hover:bg-white/10"
+        className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-muted-fg transition-colors hover:bg-surface-subtle hover:text-fg"
       >
         <MoreVertical className="h-4 w-4" />
       </button>
       {open ? (
         <div
           role="menu"
-          className="surface-overlay absolute right-0 top-full z-30 mt-1 w-48 space-y-0.5 rounded-2xl border border-[var(--premium-border)] p-1.5 shadow-lg"
+          className="overlay absolute right-0 top-full z-30 mt-1 w-48 space-y-0.5 rounded-lg p-1.5"
         >
           {items.map(({ key, label, icon: Icon, danger }) => (
             <button
@@ -113,10 +113,10 @@ function KebabMenu({ server, onAction }) {
                 onAction(key, server);
               }}
               className={[
-                'flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium transition-colors',
+                'flex min-h-[44px] w-full items-center gap-2.5 rounded-md px-3 text-left text-sm font-medium transition-colors',
                 danger
-                  ? 'text-rose-500 hover:bg-rose-500/10'
-                  : 'text-[var(--text-secondary)] hover:bg-black/5 dark:hover:bg-white/5',
+                  ? 'text-danger-fg hover:bg-danger-bg'
+                  : 'text-fg-secondary hover:bg-surface-subtle',
               ].join(' ')}
             >
               <Icon className="h-4 w-4 shrink-0" />
@@ -132,8 +132,8 @@ function KebabMenu({ server, onAction }) {
 function Stat({ label, value }) {
   return (
     <div className="min-w-0">
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">{label}</p>
-      <p className="truncate text-sm font-medium text-[var(--text-primary)]">{value}</p>
+      <p className="text-xs text-muted-fg">{label}</p>
+      <p className="truncate text-sm font-medium text-fg">{value}</p>
     </div>
   );
 }
@@ -145,13 +145,13 @@ function ServerCard({ server, onAction }) {
   const disk = system?.disks?.[0];
 
   return (
-    <GlassCard variant="mid" interactive className="relative flex flex-col gap-4">
-      <Link to={`/s/${server.id}`} className="absolute inset-0 rounded-3xl" aria-label={`Open ${server.name}`} />
+    <GlassCard variant="mid" interactive className="relative flex flex-col gap-4 rounded-lg">
+      <Link to={`/s/${server.id}`} className="absolute inset-0 rounded-lg" aria-label={`Open ${server.name}`} />
 
       <div className="pointer-events-none relative z-10 flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="truncate text-base font-semibold text-[var(--text-primary)]">{server.name}</h3>
-          <p className="truncate font-mono text-xs text-[var(--text-muted)]">{server.url}</p>
+          <h3 className="truncate text-sm font-semibold text-fg">{server.name}</h3>
+          <p className="truncate font-mono text-xs text-muted-fg">{server.url}</p>
         </div>
         <div className="pointer-events-auto flex shrink-0 items-center gap-1">
           <StatusPill tone={status.tone}>{status.label}</StatusPill>
@@ -166,10 +166,10 @@ function ServerCard({ server, onAction }) {
       </div>
 
       {server.status === 'online' && summary ? (
-        <div className="pointer-events-none relative z-10 space-y-3 border-t border-[var(--premium-border)] pt-4">
-          <p className="text-xs text-[var(--text-muted)]">
+        <div className="pointer-events-none relative z-10 space-y-3 border-t border-divider pt-4">
+          <p className="text-xs text-muted-fg">
             {summary.apps ?? '—'} app{summary.apps === 1 ? '' : 's'}
-            {summary.active ? <span className="text-[var(--brand)]"> · {summary.active} deploying</span> : null}
+            {summary.active ? <span className="text-info-fg"> · {summary.active} deploying</span> : null}
           </p>
           {system?.current ? (
             <div className="grid grid-cols-3 gap-3">
@@ -180,11 +180,11 @@ function ServerCard({ server, onAction }) {
           ) : null}
         </div>
       ) : server.status === 'unauthorized' ? (
-        <p className="pointer-events-none relative z-10 text-xs text-amber-700 dark:text-amber-400">
+        <p className="pointer-events-none relative z-10 text-xs text-warning-fg">
           The server rejected the stored secret. Rotate it from the menu.
         </p>
       ) : server.status === 'offline' ? (
-        <p className="pointer-events-none relative z-10 text-xs text-[var(--text-muted)]">Can't reach this server right now.</p>
+        <p className="pointer-events-none relative z-10 text-xs text-muted-fg">Can't reach this server right now.</p>
       ) : null}
     </GlassCard>
   );
@@ -252,7 +252,7 @@ function EditServerDialog({ field, server, onClose, onSaved }) {
           hint={isName ? undefined : 'The new address is verified with the stored secret before it is saved.'}
           error={!isName && trimmed && !valid ? 'Must start with https:// (or http://localhost for local testing)' : undefined}
         />
-        {error ? <p className="text-sm text-rose-500">{error}</p> : null}
+        {error ? <p className="text-sm text-danger-fg">{error}</p> : null}
       </form>
     </Modal>
   );
@@ -322,7 +322,7 @@ export function Servers() {
 
   return (
     <div className="space-y-6">
-      <PageHeader icon={Layers} eyebrow="Dashboard" title="Servers" actions={addButton}>
+      <PageHeader icon={Layers} title="Servers" actions={addButton}>
         Every server you manage from this dashboard.
       </PageHeader>
 

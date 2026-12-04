@@ -38,7 +38,7 @@ export function BusiestHoursCard({ busiestHours }) {
             />
             <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} width={40} allowDecimals={false} />
             <Tooltip
-              cursor={{ fill: 'var(--brand-soft)' }}
+              cursor={{ fill: 'var(--accent-soft)' }}
               content={({ active, payload }) =>
                 active && payload?.length ? (
                   <TooltipCard title={`${payload[0].payload.label} – ${clock((payload[0].payload.start + 60) % 1440)}`} rows={[{ label: 'Requests', value: payload[0].value }]} />

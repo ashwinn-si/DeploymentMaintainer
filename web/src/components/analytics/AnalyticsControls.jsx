@@ -16,7 +16,7 @@ function Box({ checked }) {
     <span
       className={[
         'flex h-5 w-5 shrink-0 items-center justify-center rounded-md border',
-        checked ? 'border-[var(--brand)] bg-[var(--brand)] text-white' : 'border-[var(--premium-border)] bg-transparent',
+        checked ? 'border-accent bg-accent text-accent-contrast' : 'border-border-strong bg-transparent',
       ].join(' ')}
     >
       {checked ? <Check className="h-3.5 w-3.5" /> : null}
@@ -31,7 +31,7 @@ function CheckRow({ checked, onClick, children }) {
       role="checkbox"
       aria-checked={checked}
       onClick={onClick}
-      className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm text-[var(--text-secondary)] transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+      className="flex w-full items-center gap-3 rounded-md px-3.5 py-2.5 text-left text-sm text-fg-secondary transition-colors hover:bg-surface-subtle"
     >
       <Box checked={checked} />
       <span className="min-w-0 flex-1 truncate">{children}</span>
@@ -55,11 +55,11 @@ function AppsMultiSelect({ apps, selected, onChange }) {
 
   return (
     <div className="space-y-1.5">
-      <span className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Apps</span>
+      <span className="block text-[13px] font-medium text-fg-secondary">Apps</span>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex min-h-[44px] w-full items-center justify-between rounded-2xl field-base ui-transition hover:bg-base-300 px-4 py-2.5 text-sm text-[var(--text-primary)] shadow-xs"
+        className="flex min-h-9 w-full items-center justify-between rounded-md field-base px-3 py-1.5 text-sm text-fg max-sm:min-h-10"
       >
         <span>{label}</span>
         <span className="select-caret" aria-hidden="true" />
@@ -74,14 +74,14 @@ function AppsMultiSelect({ apps, selected, onChange }) {
       >
         <div className="custom-scrollbar max-h-72 space-y-1 overflow-y-auto">
           <CheckRow checked={allSelected} onClick={() => onChange([])}>
-            <span className="font-medium text-[var(--text-primary)]">All apps</span>
+            <span className="font-medium text-fg">All apps</span>
           </CheckRow>
           {apps.map((app) => (
             <CheckRow key={app.id} checked={allSelected || selected.includes(app.id)} onClick={() => toggle(app.id)}>
               {app.name}
             </CheckRow>
           ))}
-          {apps.length === 0 ? <p className="px-3.5 py-2.5 text-sm text-[var(--text-muted)]">No apps yet</p> : null}
+          {apps.length === 0 ? <p className="px-3.5 py-2.5 text-sm text-muted-fg">No apps yet</p> : null}
         </div>
       </Modal>
     </div>

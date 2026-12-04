@@ -18,9 +18,9 @@ const POLL_MS = 60000;
 function Warnings({ warnings }) {
   if (!warnings?.length) return null;
   return (
-    <ul className="space-y-1.5 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
+    <ul className="space-y-1.5 rounded-lg bg-warning-bg px-4 py-3">
       {warnings.map((w, i) => (
-        <li key={`${w.app}-${i}`} className="flex items-start gap-2 text-sm text-amber-600 dark:text-amber-400">
+        <li key={`${w.app}-${i}`} className="flex items-start gap-2 text-sm text-warning-fg">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
             <span className="font-semibold">{w.app}</span>: {w.message}
@@ -122,7 +122,7 @@ export function Analytics() {
         <Warnings warnings={data.warnings} />
         <AnalyticsControls range={range} onRangeChange={setRange} apps={appList} selected={selected} onSelectedChange={setSelected} />
         {error ? (
-          <p className="text-sm text-rose-500">
+          <p className="text-sm text-danger-fg">
             {error}{' '}
             <button type="button" onClick={reload} className="font-semibold underline">
               Retry
@@ -142,7 +142,7 @@ export function Analytics() {
 
   return (
     <div className="space-y-6">
-      <PageHeader icon={BarChart3} eyebrow="This server" title="Analytics">
+      <PageHeader icon={BarChart3} title="Analytics">
         Which apps get the most traffic, and when.
       </PageHeader>
       {body}

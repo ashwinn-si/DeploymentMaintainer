@@ -1,11 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Activity, Rocket } from 'lucide-react';
-import { GlassCard } from './ui/GlassCard.jsx';
-import { StatusPill, statusTone } from './ui/StatusPill.jsx';
+import { Rocket } from 'lucide-react';
+import { statusTone } from './ui/StatusPill.jsx';
 import { EmptyState } from './ui/EmptyState.jsx';
 import { useServer } from '../context/ServerContext.jsx';
 import { formatRelativeTime } from '../lib/format.js';
+
+const DOT = {
+  info: 'bg-info-fg ring-info-bg',
+  success: 'bg-success-fg ring-success-bg',
+  warning: 'bg-warning-fg ring-warning-bg',
+  danger: 'bg-danger-fg ring-danger-bg',
+  neutral: 'bg-neutral-fg ring-neutral-bg',
+};
+
+function Dot({ tone = 'neutral', pulse = false }) {
+  return <span className={['mt-1.5 h-2 w-2 shrink-0 rounded-full ring-[3px]', DOT[tone] ?? DOT.neutral, pulse ? 'animate-pulse' : ''].join(' ')} />;
+}
 
 function currentStepLabel(deployment) {
   const running = deployment.steps?.find((s) => s.status === 'running');
@@ -40,21 +51,21 @@ function LiveDeployRow({ deployment }) {
   return (
     <Link
       to={serverPath(`/deployments/${deployment.id}`)}
-      className="block rounded-2xl border border-[var(--premium-border)] bg-base-200 p-3 transition-colors hover:bg-base-300"
+      className="block rounded-lg py-2 transition-colors hover:bg-surface-subtle"
     >
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <StatusPill tone="brand" pulse>
-            {deployment.appName}
-          </StatusPill>
-          <span className="text-xs text-[var(--text-muted)]">
-            #{deployment.number} · {deployment.branch}
-          </span>
+      <div className="flex gap-2.5 text-[13px]">
+        <Dot tone="info" pulse />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-fg">
+            <b className="font-medium">{deployment.appName}</b> deploying #{deployment.number}
+          </p>
+          <p className="text-xs text-muted-fg">
+            {deployment.branch} · {currentStepLabel(deployment)}
+          </p>
+          <div className="custom-scrollbar mt-2 max-h-24 overflow-y-auto rounded-md border border-border bg-surface-subtle p-2 font-mono text-[11px] leading-relaxed text-fg-secondary">
+            {lines.length === 0 ? <span className="text-muted-fg">Waiting for output…</span> : lines.map((l) => <div key={l.i}>{l.text}</div>)}
+          </div>
         </div>
-        <span className="text-xs text-[var(--text-muted)]">{currentStepLabel(deployment)}</span>
-      </div>
-      <div className="custom-scrollbar max-h-24 overflow-y-auto rounded-xl bg-black/[0.03] p-2 font-mono text-[11px] leading-relaxed text-[var(--text-secondary)] dark:bg-black/40">
-        {lines.length === 0 ? <span className="text-[var(--text-muted)]">Waiting for output…</span> : lines.map((l) => <div key={l.i}>{l.text}</div>)}
       </div>
     </Link>
   );
@@ -63,27 +74,19 @@ function LiveDeployRow({ deployment }) {
 function FinishedRow({ deployment }) {
   const { serverPath } = useServer();
   const { tone } = statusTone(deployment.status);
+  const verb = tone === 'success' ? 'deployed' : tone === 'danger' ? 'failed' : deployment.status;
   return (
     <Link
       to={serverPath(`/deployments/${deployment.id}`)}
-      className="group flex items-center justify-between gap-3 rounded-2xl border border-[var(--premium-border)] bg-base-200 p-3 text-sm transition-all hover:border-[var(--brand)]/40 hover:bg-base-300"
+      className="flex gap-2.5 rounded-lg py-2 text-[13px] transition-colors hover:bg-surface-subtle"
     >
-      <div className="flex items-center gap-3 min-w-0">
-        <StatusPill tone={tone} className="shrink-0 font-medium">
-          {deployment.status}
-        </StatusPill>
-        <div className="min-w-0 flex items-center gap-1.5">
-          <span className="truncate font-semibold text-[var(--text-primary)] group-hover:text-[var(--brand)] transition-colors">
-            {deployment.appName}
-          </span>
-          <span className="shrink-0 font-mono text-xs text-[var(--text-muted)]">
-            #{deployment.number}
-          </span>
-        </div>
+      <Dot tone={tone} />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-fg">
+          <b className="font-medium">{deployment.appName}</b> {verb} <span className="font-mono text-xs text-muted-fg">#{deployment.number}</span>
+        </p>
+        <p className="text-xs text-muted-fg">{formatRelativeTime(deployment.finishedAt ?? deployment.createdAt)}</p>
       </div>
-      <span className="shrink-0 font-mono text-xs text-[var(--text-muted)]">
-        {formatRelativeTime(deployment.finishedAt ?? deployment.createdAt)}
-      </span>
     </Link>
   );
 }
@@ -118,22 +121,19 @@ export function ActivityPanel({ active = [] }) {
   }, [active.length]);
 
   return (
-    <GlassCard variant="mid">
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Activity className="h-4 w-4 text-[var(--brand)]" />
-          <h2 className="text-base font-semibold text-[var(--text-primary)]">Activity</h2>
-        </div>
+    <div className="card rounded-lg p-5">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold text-fg">Recent activity</h2>
         {active.length > 0 ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--brand)]">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--brand)]" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-info-bg px-2.5 py-0.5 text-xs font-medium text-info-fg">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-info-fg" />
             {active.length} active
           </span>
         ) : null}
       </div>
 
       {active.length > 0 ? (
-        <div className="mb-3 space-y-2">
+        <div className="divide-y divide-divider">
           {active.map((d) => (
             <LiveDeployRow key={d.id} deployment={d} />
           ))}
@@ -141,10 +141,10 @@ export function ActivityPanel({ active = [] }) {
       ) : null}
 
       {finished.length > 0 ? (
-        <div className="space-y-2">{finished.map((d) => <FinishedRow key={d.id} deployment={d} />)}</div>
+        <div>{finished.map((d) => <FinishedRow key={d.id} deployment={d} />)}</div>
       ) : active.length === 0 ? (
         <EmptyState icon={Rocket} title="No activity yet" description="Deployments will show up here as they happen." />
       ) : null}
-    </GlassCard>
+    </div>
   );
 }

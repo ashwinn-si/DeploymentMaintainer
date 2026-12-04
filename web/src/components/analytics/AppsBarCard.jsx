@@ -24,7 +24,7 @@ export function AppsBarCard({ apps }) {
               tickFormatter={(v) => (v.length > 16 ? `${v.slice(0, 15)}…` : v)}
             />
             <Tooltip
-              cursor={{ fill: 'var(--brand-soft)' }}
+              cursor={{ fill: 'var(--accent-soft)' }}
               content={({ active, payload }) =>
                 active && payload?.length ? (
                   <TooltipCard rows={[{ label: payload[0].payload.name, value: payload[0].value }]} />

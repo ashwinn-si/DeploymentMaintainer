@@ -6,7 +6,7 @@ export function StatusMixCard({ status }) {
   return (
     <ChartCard title="Status mix" hint="HTTP response classes. Bots and 404s are included.">
       <div
-        className="flex h-6 w-full overflow-hidden rounded-full bg-black/5 dark:bg-white/10"
+        className="flex h-6 w-full overflow-hidden rounded-full bg-neutral-bg"
         role="img"
         aria-label={STATUS_META.map((s) => `${s.label}: ${formatPercent(status[s.key], total)}`).join(', ')}
       >
@@ -24,9 +24,9 @@ export function StatusMixCard({ status }) {
         {STATUS_META.map((s) => (
           <li key={s.key} className="flex items-center gap-2 text-sm">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
-            <span className="min-w-0 flex-1 truncate text-[var(--text-secondary)]">{s.label}</span>
-            <span className="font-mono font-semibold text-[var(--text-primary)]">{formatCount(status[s.key])}</span>
-            <span className="w-12 text-right text-xs text-[var(--text-muted)]">{formatPercent(status[s.key], total)}</span>
+            <span className="min-w-0 flex-1 truncate text-fg-secondary">{s.label}</span>
+            <span className="font-mono font-semibold text-fg">{formatCount(status[s.key])}</span>
+            <span className="w-12 text-right text-xs text-muted-fg">{formatPercent(status[s.key], total)}</span>
           </li>
         ))}
       </ul>

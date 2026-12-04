@@ -57,7 +57,7 @@ export function TimeSeriesCard({ data }) {
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-[var(--text-secondary)]">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-fg-secondary">
         {lines.map((line) => (
           <li key={line.id} className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full" style={{ background: line.color }} />

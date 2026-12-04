@@ -17,13 +17,13 @@ function CopyCode({ text }) {
     }
   }
   return (
-    <div className="surface-inset flex w-full max-w-xl items-start gap-2 rounded-xl p-3 text-left">
-      <code className="min-w-0 flex-1 break-all font-mono text-xs text-[var(--text-primary)]">{text}</code>
+    <div className="flex w-full max-w-xl items-start gap-2 rounded-md border border-border bg-surface-subtle p-3 text-left">
+      <code className="min-w-0 flex-1 break-all font-mono text-xs text-fg">{text}</code>
       <button
         type="button"
         onClick={copy}
         aria-label="Copy command"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-fg transition-colors hover:bg-neutral-bg"
       >
         <Copy className="h-4 w-4" />
       </button>
