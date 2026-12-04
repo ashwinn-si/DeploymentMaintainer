@@ -751,10 +751,8 @@ Also: `min-h-dvh`, `viewport-fit=cover`, safe-area padding in modal footers, hor
 | Item | Detail |
 |---|---|
 | Deploy line color | the Deployments tab and activity pulse use the blue info dot, the same as the pills |
-| Reduced motion and framer-motion | `Modal`, `Meter` and `Ring` run JS animations that the reduced-motion CSS does not stop. They should read `useReducedMotion` |
 | Unused keyframes | Entrance and drawer keyframes remain in `index.css` for the landing page. Unused on the dashboard |
 | Nested interactive | Several places wrap `Button` inside `Link`, which nests a button in an anchor (for example the Apps header actions) |
-| Focus ring token | `--focus-ring` is defined but no component reads it. Focus styles come from the global outline and `--accent-soft` |
 
 ---
 

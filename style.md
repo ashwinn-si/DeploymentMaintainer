@@ -39,7 +39,7 @@ All tokens are CSS variables defined on `:root` (light) and `:root[data-theme='d
 | `--text` | `#0A0A0A` | `#EDEDED` | `text-fg` | headings, body |
 | `--text-secondary` | `#404040` | `#D4D4D4` | `text-fg-secondary` | secondary body, field labels |
 | `--text-muted` | `#666666` | `#A1A1A1` | `text-muted-fg` | meta, hints, table headers, placeholders |
-| `--focus-ring` | `#C2410C40` | `#F9731666` | none | defined in `index.css` but not read by any component; do not rely on it |
+| `--focus-ring` | `#C2410C` | `#F97316` | `outline-[var(--focus-ring)]` | 2px keyboard focus outline (global `:focus-visible`, Button, Toggle, Tabs); inputs use it at 25% as a 3px halo |
 | `--shadow-overlay` | `0 8px 30px rgba(0,0,0,0.08)` | `0 8px 30px rgba(0,0,0,0.5)` | `shadow-[var(--shadow-overlay)]` | floating layers only |
 
 ### 1.2 Accent
@@ -48,7 +48,7 @@ All tokens are CSS variables defined on `:root` (light) and `:root[data-theme='d
 |---|---|---|---|---|
 | `--accent` | `#C2410C` | `#F97316` | `bg-accent`, `text-accent`, `border-accent` | primary buttons, active tab underline, links, focus border, toggle on, branch text |
 | `--accent-hover` | `#9A3412` | `#FB923C` | `bg-accent-hover` | primary button hover |
-| `--accent-soft` | `#C2410C14` (8%) | `#F9731626` (15%) | `bg-accent-soft` | branch chips, avatar, selected option, focus ring |
+| `--accent-soft` | `#C2410C14` (8%) | `#F9731626` (15%) | `bg-accent-soft` | branch chips, avatar, selected option |
 | `--accent-contrast` | `#FFFFFF` | `#0A0A0A` | `text-accent-contrast` | text on accent fills |
 
 Light accent text on a white surface passes 4.5:1. Dark mode uses the lighter orange `#F97316` with near-black text on primary buttons.
@@ -277,7 +277,7 @@ The shared field look (used by `Input`, `Textarea`, `SelectSheet`):
 - 1px `--border` border, `--surface-subtle` fill, `--text` text.
 - Placeholder: `--text-muted` at 70% opacity.
 - Hover: `border-border-strong`.
-- Focus (`:focus` or `:focus-within`): `border-accent` plus `box-shadow: 0 0 0 3px var(--accent-soft)`.
+- Focus (`:focus` or `:focus-within`): `border-accent` plus `box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 25%, transparent)` (no outline inside `.field-base`).
 - Invalid (`aria-invalid="true"`): `border-danger-fg`.
 
 ### `Input`
@@ -500,6 +500,8 @@ Animated components (framer-motion):
 - `Modal`: desktop fade and 4px rise over 150ms, mobile spring (section 10.1). Scrim fade 150ms.
 - `Meter`: fill width 0.5s. `Ring`: stroke offset 0.6s. Both ease `cubic-bezier(0.4, 0, 0.2, 1)`.
 
+The app root is wrapped in `<MotionConfig reducedMotion="user">`, and `Modal`, `Meter` and `Ring` read `useReducedMotion()`: with the OS reduce-motion setting on they render their final state immediately. New framer-motion components must do the same.
+
 Loops (the only ones allowed on the dashboard):
 
 - `animate-spin` on `Loader`, `Button` (`loading`), and inline spinners.
@@ -526,7 +528,7 @@ Thin everywhere, in both themes:
 
 ## 15. Accessibility
 
-- **Focus:** `:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }` globally. Buttons, tabs and toggles repeat it through their classes.
+- **Focus:** `:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px }` globally (in `@layer base`, so `outline-none` utilities win where a replacement exists). Buttons, tabs and toggles repeat it through their classes.
 - **Contrast:** body text `--text` and secondary `--text-secondary` on surfaces. Muted text `#666666` on white (light) and `#A1A1A1` on `#111111` (dark), both above 4.5:1 on their surfaces. Status text uses the `-fg` token on its `-bg` token.
 - **Color is never the only signal:** status always has a label, and an error always has text.
 - **Touch targets:** at least 40px tall below 640px (`Button`, `Input`, `SelectSheet`). Desktop targets are 32–40px.
