@@ -14,10 +14,10 @@ export const DEPLOY_LOG = [
 ];
 
 export const LOG_TONE = {
-  step: 'text-[var(--brand)] font-semibold',
-  cmd: 'text-[var(--text-primary)]',
+  step: 'text-[var(--accent)] font-semibold',
+  cmd: 'text-[var(--text)]',
   info: 'text-[var(--text-muted)]',
-  ok: 'text-emerald-600 dark:text-emerald-400 font-semibold',
+  ok: 'text-[var(--success-fg)] font-semibold',
 };
 
 export const LOG_PREFIX = { step: '▸', cmd: '$', info: ' ', ok: '✓' };

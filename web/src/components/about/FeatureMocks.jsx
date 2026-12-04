@@ -5,7 +5,7 @@ import { StatusPill } from '../ui/StatusPill.jsx';
 import { DEPLOY_LOG, LOG_TONE, LOG_PREFIX } from './logScript.js';
 
 export function Mock({ children }) {
-  return <div className="surface-overlay rounded-[18px] p-4 shadow-lifted ui-transition hover:scale-[1.02] sm:p-5">{children}</div>;
+  return <div className="card rounded-lg p-4 sm:p-5">{children}</div>;
 }
 
 const SERVERS = [
@@ -19,30 +19,30 @@ export function ServersMock() {
   const server = SERVERS.find((s) => s.id === sel);
   return (
     <Mock>
-      <p className="mb-3 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Servers</p>
+      <p className="mb-3 text-[13px] font-medium text-[var(--text-muted)]">Servers</p>
       <div className="space-y-2">
         {SERVERS.map((s) => (
           <button
             key={s.id}
             type="button"
             onClick={() => setSel(s.id)}
-            className={`flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left ui-transition ${
-              sel === s.id ? 'border-[var(--brand)] bg-[var(--brand-soft)]' : 'border-[var(--premium-border)] hover:bg-base-200'
+            className={`flex w-full items-center justify-between rounded-md border px-3 py-2.5 text-left ui-transition ${
+              sel === s.id ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--border)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-subtle)]'
             }`}
           >
             <span className="flex items-center gap-2.5">
-              <span className={`h-2 w-2 rounded-full ${s.status === 'online' ? 'bg-teal-500' : 'bg-rose-500'}`} />
+              <span className={`h-2 w-2 rounded-full ${s.status === 'online' ? 'bg-[var(--success-fg)]' : 'bg-[var(--danger-fg)]'}`} />
               <span>
-                <span className="block text-sm font-semibold">{s.name}</span>
+                <span className="block text-sm font-medium">{s.name}</span>
                 <span className="block font-mono text-[11px] text-[var(--text-muted)]">{s.host}</span>
               </span>
             </span>
-            <StatusPill tone={s.status === 'online' ? 'teal' : 'rose'}>{s.status}</StatusPill>
+            <StatusPill tone={s.status === 'online' ? 'success' : 'danger'}>{s.status}</StatusPill>
           </button>
         ))}
       </div>
-      <p className="mt-3 flex items-center gap-2 rounded-xl bg-base-200 px-3 py-2 text-xs text-[var(--text-secondary)]">
-        <Server className="h-3.5 w-3.5 text-[var(--brand)]" />
+      <p className="mt-3 flex items-center gap-2 rounded-md bg-[var(--surface-subtle)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+        <Server className="h-3.5 w-3.5 text-[var(--accent)]" />
         {server.status === 'online' ? `${server.apps} apps running on ${server.name}` : `${server.name} is unreachable, check its agent`}
       </p>
     </Mock>
@@ -66,14 +66,14 @@ export function PipelineMock() {
   return (
     <Mock>
       <div className="mb-3 flex items-center justify-between">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Deploy steps</p>
-        <span className="text-[11px] font-semibold text-[var(--brand)]">{active} of {steps.length} on</span>
+        <p className="text-[13px] font-medium text-[var(--text-muted)]">Deploy steps</p>
+        <span className="text-[12px] font-medium text-[var(--accent)]">{active} of {steps.length} on</span>
       </div>
       <div className="space-y-1.5">
         {steps.map((s, i) => (
-          <div key={s.id} className="surface-inset flex items-center justify-between rounded-xl px-3 py-2">
+          <div key={s.id} className="card-subtle flex items-center justify-between rounded-md px-3 py-2">
             <span className="flex items-center gap-2.5 text-sm font-medium">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--brand-soft)] text-[10px] font-bold text-[var(--brand)]">{i + 1}</span>
+              <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[var(--accent-soft)] text-[10px] font-semibold text-[var(--accent)]">{i + 1}</span>
               {s.label}
             </span>
             {s.locked ? <span className="text-[11px] text-[var(--text-muted)]">Always runs</span> : <Toggle checked={s.on} onChange={(v) => flip(s.id, v)} />}
@@ -109,16 +109,16 @@ export function LogsMock() {
   return (
     <Mock>
       <div className="mb-3 flex items-center justify-between">
-        <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--brand)]" />
+        <p className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-muted)]">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--info-fg)]" />
           Streaming live
         </p>
-        <button type="button" onClick={() => setRun((r) => r + 1)} className="flex items-center gap-1 text-[11px] font-semibold text-[var(--brand)] hover:underline">
+        <button type="button" onClick={() => setRun((r) => r + 1)} className="flex items-center gap-1 text-[12px] font-medium text-[var(--accent)] hover:underline">
           <RotateCcw className="h-3 w-3" />
           Replay
         </button>
       </div>
-      <div ref={boxRef} className="custom-scrollbar surface-inset h-[230px] space-y-1 overflow-y-auto rounded-xl p-3 font-mono text-[11px] leading-relaxed">
+      <div ref={boxRef} className="custom-scrollbar card-subtle h-[230px] space-y-1 overflow-y-auto rounded-md p-3 font-mono text-[11px] leading-relaxed">
         {lines.map((l, i) => (
           <p key={i} className={`animate-row-in ${LOG_TONE[l.kind]}`}>
             <span className="mr-2 opacity-70">{LOG_PREFIX[l.kind]}</span>
@@ -141,12 +141,12 @@ export function RollbackMock() {
   const [current, setCurrent] = useState(11);
   return (
     <Mock>
-      <p className="mb-3 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Deployment history · shop-api</p>
+      <p className="mb-3 text-[13px] font-medium text-[var(--text-muted)]">Deployment history · shop-api</p>
       <div className="space-y-1.5">
         {HISTORY.map((d) => (
-          <div key={d.n} className="surface-inset flex items-center justify-between gap-2 rounded-xl px-3 py-2">
+          <div key={d.n} className="card-subtle flex items-center justify-between gap-2 rounded-md px-3 py-2">
             <span className="flex min-w-0 items-center gap-2.5">
-              <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${d.status === 'success' ? 'bg-emerald-500/15 text-emerald-600' : 'bg-rose-500/15 text-rose-600'}`}>
+              <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${d.status === 'success' ? 'bg-[var(--success-bg)] text-[var(--success-fg)]' : 'bg-[var(--danger-bg)] text-[var(--danger-fg)]'}`}>
                 {d.status === 'success' ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}
               </span>
               <span className="min-w-0">
@@ -155,12 +155,12 @@ export function RollbackMock() {
               </span>
             </span>
             {current === d.n ? (
-              <StatusPill tone="brand">live</StatusPill>
+              <StatusPill tone="info">live</StatusPill>
             ) : d.status === 'success' ? (
               <button
                 type="button"
                 onClick={() => setCurrent(d.n)}
-                className="flex shrink-0 items-center gap-1 rounded-lg border border-[var(--premium-border)] px-2 py-1 text-[11px] font-semibold ui-transition hover:bg-[var(--brand-soft)]"
+                className="flex shrink-0 items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-[12px] font-medium ui-transition hover:border-[var(--border-strong)] hover:bg-[var(--surface-subtle)]"
               >
                 <Undo2 className="h-3 w-3" />
                 Roll back
