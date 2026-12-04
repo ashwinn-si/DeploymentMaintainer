@@ -10,7 +10,8 @@ const SIZES = {
 
 const VARIANTS = {
   primary: 'border border-transparent bg-accent text-accent-contrast hover:bg-accent-hover',
-  ghost: 'btn-quiet',
+  ghost:
+    'border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-subtle)] hover:border-[var(--border-strong)]',
   danger: 'border border-transparent bg-[var(--danger-solid)] text-white hover:brightness-90',
 };
 
