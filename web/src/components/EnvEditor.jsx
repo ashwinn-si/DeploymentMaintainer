@@ -165,7 +165,7 @@ export function EnvEditor({ value = [], onChange }) {
                 <button
                   type="button"
                   onClick={() => toggleReveal(idx)}
-                  className="absolute right-0.5 top-1/2 flex h-[38px] w-[38px] -translate-y-1/2 items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text)]"
+                  className="absolute right-0.5 top-1/2 flex h-[38px] w-[38px] -translate-y-1/2 items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text)]"
                   aria-label={revealed.has(idx) ? 'Hide value' : 'Reveal value'}
                 >
                   {revealed.has(idx) ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

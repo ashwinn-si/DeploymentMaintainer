@@ -4,6 +4,7 @@ import { reloadOnceForNewBuild } from './lib/lazyWithReload.js';
 import { BrowserRouter, useLocation } from 'react-router-dom';
 import { ErrorBoundary } from './components/ErrorBoundary.jsx';
 import { Toaster } from 'react-hot-toast';
+import { MotionConfig } from 'framer-motion';
 import App from './App.jsx';
 import { ThemeProvider } from './context/ThemeContext.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
@@ -32,6 +33,7 @@ function renderApp() {
   if (import.meta.hot) import.meta.hot.data.root = root;
   root.render(
     <StrictMode>
+      <MotionConfig reducedMotion="user">
       <ThemeProvider>
         <AuthProvider>
           <BrowserRouter>
@@ -57,6 +59,7 @@ function renderApp() {
           </BrowserRouter>
         </AuthProvider>
       </ThemeProvider>
+      </MotionConfig>
     </StrictMode>
   );
 }

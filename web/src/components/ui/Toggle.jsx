@@ -9,7 +9,7 @@ export function Toggle({ checked, onChange, label, disabled = false, className =
         onClick={() => onChange?.(!checked)}
         className={[
           'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-150',
-          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]',
           checked ? 'bg-accent' : 'bg-border-strong',
         ].join(' ')}
       >

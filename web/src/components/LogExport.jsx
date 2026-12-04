@@ -25,7 +25,7 @@ function toLocalInput(date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-const INPUT_CLASS = 'field-base min-h-[44px] w-full rounded-lg px-3.5 py-2.5 text-sm text-[var(--text)] outline-none';
+const INPUT_CLASS = 'field-base min-h-[44px] w-full rounded-md px-3.5 py-2.5 text-sm text-[var(--text)] outline-none';
 
 export function LogExport({ appId, appName }) {
   const { api } = useServer();

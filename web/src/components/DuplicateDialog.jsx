@@ -89,7 +89,7 @@ export function DuplicateDialog({ open, onClose, app }) {
       <BranchPicker repoFullName={app.repoFullName} value={branch} onChange={setBranch} />
       <div className="space-y-1.5">
         <span className="text-[13px] font-medium text-[var(--text-muted)]">Root directory</span>
-        <div className="card-subtle flex min-h-[44px] items-center rounded-lg px-3.5 sm:px-4">
+        <div className="card-subtle flex min-h-[44px] items-center rounded-md px-3.5 sm:px-4">
           <span className="truncate font-mono text-sm text-[var(--text)]">{displayRootDir(app.rootDir)}</span>
         </div>
         <p className="text-xs text-[var(--text-muted)]">The copy keeps the same root directory. Change it from the app's Overview.</p>

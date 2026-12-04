@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 
 // Default color by label; `color` prop (any CSS color, e.g. 'var(--chart-4)') overrides. Red above 90%.
 function pickColor(label, value, color) {
@@ -13,6 +13,7 @@ function pickColor(label, value, color) {
 export function Meter({ label, value, unit = '%', color, className = '' }) {
   const clamped = Math.min(100, Math.max(0, value ?? 0));
   const fill = pickColor(label, clamped, color);
+  const reduce = useReducedMotion();
   return (
     <div className={['space-y-1.5', className].join(' ')}>
       <div className="flex items-center justify-between text-xs">
@@ -26,9 +27,9 @@ export function Meter({ label, value, unit = '%', color, className = '' }) {
         <motion.div
           className="h-full rounded-full"
           style={{ backgroundColor: fill }}
-          initial={{ width: 0 }}
+          initial={reduce ? false : { width: 0 }}
           animate={{ width: `${clamped}%` }}
-          transition={{ duration: 0.5, ease: [0.4, 0, 0.2, 1] }}
+          transition={reduce ? { duration: 0 } : { duration: 0.5, ease: [0.4, 0, 0.2, 1] }}
         />
       </div>
     </div>
@@ -41,6 +42,7 @@ export function Ring({ value, size = 160, stroke = 8, label, color }) {
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const target = circumference * (1 - clamped / 100);
+  const reduce = useReducedMotion();
 
   return (
     <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
@@ -55,9 +57,9 @@ export function Ring({ value, size = 160, stroke = 8, label, color }) {
           strokeLinecap="round"
           stroke={stat}
           strokeDasharray={circumference}
-          initial={{ strokeDashoffset: circumference }}
+          initial={reduce ? false : { strokeDashoffset: circumference }}
           animate={{ strokeDashoffset: target }}
-          transition={{ duration: 0.6, ease: [0.4, 0, 0.2, 1] }}
+          transition={reduce ? { duration: 0 } : { duration: 0.6, ease: [0.4, 0, 0.2, 1] }}
         />
       </svg>
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-2 text-center">

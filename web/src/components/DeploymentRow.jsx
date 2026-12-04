@@ -12,7 +12,7 @@ const TAG_TONE = {
 };
 
 function TagChip({ tone, children }) {
-  return <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${TAG_TONE[tone]}`}>{children}</span>;
+  return <span className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${TAG_TONE[tone]}`}>{children}</span>;
 }
 
 // One compact table-like row; rows are stacked inside a divided `.card` by the caller.

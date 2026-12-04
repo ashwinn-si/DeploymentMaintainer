@@ -59,7 +59,7 @@ export function RepoPicker({ value, onChange }) {
             type="button"
             onClick={() => onChange(repo.fullName)}
             className={[
-              'flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left transition-colors',
+              'flex w-full items-center justify-between gap-3 rounded-md border px-4 py-3 text-left transition-colors',
               value === repo.fullName
                 ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
                 : 'border-[var(--border)] hover:bg-[var(--surface-subtle)]',

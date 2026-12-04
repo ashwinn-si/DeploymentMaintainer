@@ -52,7 +52,7 @@ function HealthEndpointHint({ path, port }) {
           type="button"
           onClick={copy}
           aria-label="Copy prompt"
-          className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-muted)] ui-transition hover:text-[var(--text)]"
+          className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-muted)] ui-transition hover:text-[var(--text)]"
         >
           {copied ? <Check className="h-4 w-4 text-[var(--success-fg)]" /> : <Copy className="h-4 w-4" />}
         </button>
@@ -150,7 +150,7 @@ export function StepsEditor({ value: rawValue = [], onChange, kind = 'node', por
                     type="button"
                     disabled={pos === 0}
                     onClick={() => moveCustom(index, -1)}
-                    className="flex h-[38px] w-[38px] items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text)] disabled:opacity-30"
+                    className="flex h-[38px] w-[38px] items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text)] disabled:opacity-30"
                     aria-label="Move up"
                   >
                     <ChevronUp className="h-4 w-4" />
@@ -159,7 +159,7 @@ export function StepsEditor({ value: rawValue = [], onChange, kind = 'node', por
                     type="button"
                     disabled={pos === indices.length - 1}
                     onClick={() => moveCustom(index, 1)}
-                    className="flex h-[38px] w-[38px] items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text)] disabled:opacity-30"
+                    className="flex h-[38px] w-[38px] items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text)] disabled:opacity-30"
                     aria-label="Move down"
                   >
                     <ChevronDown className="h-4 w-4" />
@@ -167,7 +167,7 @@ export function StepsEditor({ value: rawValue = [], onChange, kind = 'node', por
                   <button
                     type="button"
                     onClick={() => removeAt(index)}
-                    className="flex h-[38px] w-[38px] items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--danger-fg)]"
+                    className="flex h-[38px] w-[38px] items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--danger-fg)]"
                     aria-label="Remove step"
                   >
                     <Trash2 className="h-4 w-4" />

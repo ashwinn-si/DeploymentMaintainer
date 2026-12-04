@@ -61,7 +61,7 @@ function CommitRow({ commit, repoFullName, live = false, notDeployed = false }) 
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         {live ? (
-          <span className="rounded-full bg-[var(--success-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--success-fg)]">Live</span>
+          <span className="rounded-md bg-[var(--success-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--success-fg)]">Live</span>
         ) : null}
         <DeploymentBadge deployment={commit.deployment} />
         {notDeployed && !commit.deployment ? <span className="text-[11px] text-[var(--text-muted)]">not deployed</span> : null}

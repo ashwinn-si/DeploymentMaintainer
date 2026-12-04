@@ -77,7 +77,7 @@ export function DeployDialog({ open, onClose, app }) {
               type="button"
               onClick={() => setMode(m.value)}
               className={[
-                'rounded-lg border p-3 text-left transition-colors',
+                'rounded-md border p-3 text-left transition-colors',
                 mode === m.value
                   ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
                   : 'border-[var(--border)] hover:bg-[var(--surface-subtle)]',

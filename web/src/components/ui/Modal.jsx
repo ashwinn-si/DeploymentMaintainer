@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
 
 const SIZES = {
@@ -31,6 +31,7 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }) {
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const isMobile = useIsMobile();
+  const reduce = useReducedMotion();
 
   // Depends on `open` only: re-running on every onClose identity change would steal focus from inputs while typing.
   useEffect(() => {
@@ -88,7 +89,7 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
+            transition={{ duration: reduce ? 0 : 0.15 }}
             onClick={onClose}
           />
           <motion.div
@@ -106,7 +107,7 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }) {
             initial={isMobile ? { y: '100%' } : { y: 4, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={isMobile ? { y: '100%' } : { y: 4, opacity: 0 }}
-            transition={isMobile ? { type: 'spring', damping: 32, stiffness: 340 } : { duration: 0.15, ease: 'easeOut' }}
+            transition={reduce ? { duration: 0 } : isMobile ? { type: 'spring', damping: 32, stiffness: 340 } : { duration: 0.15, ease: 'easeOut' }}
             className={[
               'relative flex w-full flex-col overflow-hidden',
               'max-h-[90dvh] sm:max-h-[85vh]',

@@ -22,7 +22,7 @@ export const Button = forwardRef(function Button(
   const classes = [
     'btn-base inline-flex items-center justify-center gap-2 whitespace-nowrap',
     'disabled:opacity-50 disabled:pointer-events-none',
-    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]',
     SIZES[size] ?? SIZES.md,
     VARIANTS[variant] ?? VARIANTS.primary,
     className,

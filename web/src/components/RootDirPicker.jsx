@@ -12,7 +12,7 @@ export function displayRootDir(rootDir) {
 
 function Badge({ children }) {
   return (
-    <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent)]">
+    <span className="rounded-md bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent)]">
       {children}
     </span>
   );
@@ -119,7 +119,7 @@ export function RootDirModal({ open, onClose, repoFullName, branch, value, onSel
                 onClick={() => setBrowsePath(crumb.path)}
                 disabled={last}
                 className={[
-                  'min-h-[32px] rounded-lg px-1.5 transition-colors',
+                  'min-h-[32px] rounded-md px-1.5 transition-colors',
                   last ? 'font-semibold text-[var(--text)]' : 'text-[var(--accent)] hover:underline',
                 ].join(' ')}
               >
@@ -151,7 +151,7 @@ export function RootDirModal({ open, onClose, repoFullName, branch, value, onSel
               <button
                 type="button"
                 onClick={() => setBrowsePath(dir.path)}
-                className="card-subtle flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3.5 py-2 text-left transition-colors hover:border-[var(--accent)]"
+                className="card-subtle flex min-h-[44px] w-full items-center gap-3 rounded-md px-3.5 py-2 text-left transition-colors hover:border-[var(--accent)]"
               >
                 <Folder className="h-4 w-4 shrink-0 text-[var(--accent)]" />
                 <span className="min-w-0 flex-1 truncate font-mono text-sm text-[var(--text)]">{dir.name}</span>
@@ -178,7 +178,7 @@ export function RootDirPicker({ repoFullName, branch, value = '', onChange }) {
     <div className="space-y-1.5">
       <span className="text-[13px] font-medium text-[var(--text-muted)]">Root directory</span>
       <div className="flex items-center gap-2">
-        <div className="card-subtle flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-lg px-3.5 sm:px-4">
+        <div className="card-subtle flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-md px-3.5 sm:px-4">
           <Folder className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
           <span className="truncate font-mono text-sm text-[var(--text)]">{displayRootDir(value)}</span>
         </div>

@@ -21,7 +21,7 @@ export function Tabs({ tabs, value, onChange, variant = 'underline', className =
             onClick={() => onChange?.(tab.value)}
             className={[
               'whitespace-nowrap text-sm font-medium transition-colors duration-150',
-              'focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent',
+              'focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus-ring)]',
               segmented
                 ? [
                     'min-h-7 rounded-[5px] border px-3 py-1 text-[13px]',

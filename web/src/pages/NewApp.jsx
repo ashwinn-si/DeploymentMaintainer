@@ -281,7 +281,7 @@ export function NewApp() {
               <span>
                 <span className="block text-sm font-medium text-[var(--text)]">
                   {title}
-                  {detectedPreset(detected) === value ? <span className="ml-2 rounded-full bg-[var(--info-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--info-fg)]">Detected</span> : null}
+                  {detectedPreset(detected) === value ? <span className="ml-2 rounded-md bg-[var(--info-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--info-fg)]">Detected</span> : null}
                 </span>
                 <span className="block text-xs text-[var(--text-muted)]">{text}</span>
               </span>

@@ -103,7 +103,7 @@
   --accent-hover: #9a3412;
   --accent-soft: #c2410c14;
   --accent-contrast: #ffffff;
-  --focus-ring: #c2410c40;
+  --focus-ring: #c2410c;
 
   --success-bg: #ecfdf3;
   --success-fg: #15803d;
@@ -156,7 +156,7 @@
   --accent-hover: #fb923c;
   --accent-soft: #f9731626;
   --accent-contrast: #0a0a0a;
-  --focus-ring: #f9731666;
+  --focus-ring: #f97316;
 
   --success-bg: #052e16;
   --success-fg: #4ade80;
@@ -287,9 +287,16 @@ h6,
   letter-spacing: -0.01em;
 }
 
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+  /* Fields draw their own border + ring (.field-base), so skip the outline there. */
+  .field-base:focus-visible,
+  .field-base :focus-visible {
+    outline: none;
+  }
 }
 
 @layer components {
@@ -369,7 +376,7 @@ h6,
   .field-base:focus,
   .field-base:focus-within {
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 25%, transparent);
   }
   .field-base[aria-invalid='true'] {
     border-color: var(--danger-fg);

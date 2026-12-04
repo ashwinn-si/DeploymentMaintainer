@@ -115,7 +115,7 @@ export function OccupiedPortsModal({ open, onClose, onSelectPort, currentPort })
                       <div
                         key={row.port}
                         className={[
-                          'flex items-center justify-between gap-3 rounded-lg border p-3 text-sm transition-colors',
+                          'flex items-center justify-between gap-3 rounded-md border p-3 text-sm transition-colors',
                           row.conflict
                             ? 'border-[var(--danger-fg)]/30 bg-[var(--danger-bg)]'
                             : isCurrent
