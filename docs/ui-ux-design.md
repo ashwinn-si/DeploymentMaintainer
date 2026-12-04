@@ -1,6 +1,6 @@
 # Deploy Maintainer: UI and UX Design Document
 
-How the whole dashboard is designed, styled and used. Everything here was read from the code in `web/`. Where [`style.md`](../style.md) and the code disagree, this document follows the code and lists the difference in [section 16](#16-known-gaps-and-inconsistencies).
+How the dashboard is designed, styled and used. The design is a flat, monochrome UI with one deep-orange accent and color used for meaning. Everything here was read from the code in `web/`. The token and component rules that code must follow are in [`style.md`](../style.md). Where this document and the code disagree, the code wins, and the difference is listed in [section 16](#16-known-gaps-and-inconsistencies).
 
 ## Contents
 
@@ -26,18 +26,19 @@ How the whole dashboard is designed, styled and used. Everything here was read f
 
 ## 1. Design approach
 
-A **white-first, premium SaaS dashboard with an orange brand**, plus a matching navy dark theme.
+A **monochrome, flat dashboard**: white and near-black surfaces, thin gray borders, small radii, and one accent. Color has a job. Orange marks actions and selection. Blue marks running work. Green, amber and red mark status. Teal, indigo and amber mark CPU, memory and disk.
 
 | Principle | How it shows up |
 |---|---|
-| One brand color | Orange drives CTAs, selection, focus, icon badges and links |
-| Calm surfaces | Opaque cards with a thin orange-tinted border and a very soft shadow. Blur is reserved for floating layers and the sidebar |
-| Soft geometry | Large radii everywhere: `rounded-2xl` cards, `rounded-3xl` sidebar and modals, pill statuses |
-| Motion with a purpose | Short spring entrances. Looping motion is limited to the primary button, header sheen, background orbs and loaders |
-| Self-explaining UI | Every nav item has a one-line description, every page header has a plain-English subtitle, technical choices carry hints |
-| Safe by default | Destructive actions require confirmation, often by typing the name |
+| Neutral base | Page `#FAFAFA` (dark `#0A0A0A`), cards white (dark `#111111`), text near-black |
+| Color with meaning | Accent for action and selection; blue for running; green, amber and red for status; metric colors for meters |
+| Flat | 1px borders instead of shadows. Shadows only on floating layers (menus, modals, toasts). No gradients, glows, blur or orbs |
+| Small geometry | 6px controls, 8px cards and tables, 12px modals, pill statuses |
+| Calm motion | 150ms transitions. Spinners and the deploying pulse are the only loops. No entrance animations on content |
+| Self-explaining UI | Page headers carry a one-line subtitle that defines the term on that page |
+| Safe by default | Destructive actions use `ConfirmDialog`, often with typed confirmation |
 | Never blank | Every data view has loading, empty and error states |
-| Touch friendly | Main controls are at least 44px tall. Modals become bottom sheets on phones |
+| Touch friendly | Controls are at least 40px tall below 640px. Modals become bottom sheets on phones |
 
 ---
 
@@ -48,13 +49,13 @@ A **white-first, premium SaaS dashboard with an orange brand**, plus a matching 
 | Framework | React 19 |
 | Build | Vite 6 (`@vitejs/plugin-react`) |
 | CSS | Tailwind CSS v4 (`@tailwindcss/vite`), CSS-first config in `web/src/index.css` |
-| Component theme | DaisyUI v5, used for theme tokens. Components are hand built |
+| Theme tokens | DaisyUI v5 theme variables (`light`, `dark`) plus app CSS variables. Components are hand built |
 | Routing | react-router-dom v7 |
-| Animation | framer-motion 11 plus CSS keyframes |
+| Animation | framer-motion 11 (Modal, Meter, Ring) plus CSS keyframes (landing page and loaders) |
 | Icons | lucide-react |
 | Toasts | react-hot-toast |
-| Charts | Recharts 3 (Analytics). Rings, meters and sparklines are custom |
-| Fonts | Google Fonts: Sora, JetBrains Mono |
+| Charts | Recharts 3 (Analytics). Meters, rings and sparklines are custom SVG |
+| Fonts | Google Fonts: Inter (400, 500, 600, 700) and JetBrains Mono (400, 500) |
 
 There is no `tailwind.config.js`. Tokens, themes, utilities and keyframes all live in `web/src/index.css`.
 
@@ -62,15 +63,18 @@ There is no `tailwind.config.js`. Tokens, themes, utilities and keyframes all li
 
 ```
 web/src/
-  index.css              all tokens, themes, surfaces, buttons, inputs, keyframes
-  main.jsx               providers, error boundary, toast styling
+  index.css              tokens (both themes), @theme mapping, component classes, keyframes
+  main.jsx               providers, error boundary, toaster styling
   App.jsx                routes and lazy loading
   components/
-    ui/                  reusable primitives
-    layout/              AppShell, Sidebar, Navbar, ThemeToggle
-    analytics/           chart cards and chart theme
+    ui/                  primitives: Button, Input, Textarea, SelectSheet, Toggle, Tabs,
+                         Modal, ConfirmDialog, GlassCard, PageHeader, StatusPill, Meter, Ring,
+                         Sparkline, IconTile, StatCard, EmptyState, Loader, Logo, Reveal
+    layout/              AppShell, Header (top header and tab bar), ServerSwitcher,
+                         AccountMenu, Menu (dropdown hook and item class), ThemeToggle
+    analytics/           chart cards, summary tiles, chart theme
     about/               interactive mocks for the landing page
-    *.jsx                feature components (editors, pickers, dialogs, logs)
+    *.jsx                feature components (editors, pickers, dialogs, logs, activity)
   pages/                 one file per route
   context/               Theme, Auth, Servers, Server
   hooks/                 active deployments, deploy stream, system stats
@@ -84,7 +88,7 @@ ThemeProvider
   AuthProvider
     BrowserRouter
       ErrorBoundary (reset on path change) -> App
-      Toaster
+      Toaster (bottom center)
 ```
 
 ---
@@ -94,10 +98,10 @@ ThemeProvider
 | Route | Page | Auth | Shell |
 |---|---|---|---|
 | `/`, `/about` | Landing page | No | Own top navbar and footer |
-| `/login` | Sign in | No | Centered card |
-| `/dashboard` | Servers list | Yes | AppShell |
+| `/login` | Sign in | No | Centered 400px card |
+| `/dashboard` | Servers list | Yes | AppShell (header tabs: Servers, Settings) |
 | `/settings` | Account settings | Yes | AppShell |
-| `/s/:serverId` | Apps | Yes | ServerLayout + AppShell |
+| `/s/:serverId` | Apps | Yes | ServerLayout + AppShell (server tabs) |
 | `/s/:serverId/new` | New app | Yes | same |
 | `/s/:serverId/apps/:id` | App detail | Yes | same |
 | `/s/:serverId/deployments` | Deployment history | Yes | same |
@@ -106,23 +110,25 @@ ThemeProvider
 | `/s/:serverId/analytics` | Traffic analytics | Yes | same |
 | `/s/:serverId/server` | Resources | Yes | same |
 | `/s/:serverId/settings` | Server settings | Yes | same |
-| anything else | Not found | | Centered card |
+| anything else | Not found | | Centered 400px card |
 
 ### Mental model
 
 ```
 Dashboard (all servers)
   └─ Server
-       ├─ Projects:    Apps · New app · Deployments
-       └─ This server: Ports & routes · Analytics · Resources · Server settings
-Workspace: All servers · Settings
+       ├─ Apps · Deployments
+       └─ Ports & routes · Analytics · Resources · Server settings
+Account: Servers · Settings
 ```
+
+The header keeps this model visible: the server switcher picks the server, and the tab bar picks the section. "New app" is an action on the Apps page, not a section.
 
 ### Primary user journeys
 
 1. **First run:** sign in → Servers (empty state) → Add server wizard → verify → land on that server's Apps.
 2. **New deploy:** Apps → New app → repo, branch, folder, type, name, env, steps → Create & Deploy → live log.
-3. **Redeploy:** app card **Deploy** button (one click), or app detail → Deploy dialog (branch, mode, force).
+3. **Redeploy:** Apps row **Deploy** button (one click), or app detail → Deploy dialog (branch, mode, force).
 4. **Recover:** open a successful deployment → Rollback to this → confirm.
 5. **Investigate:** toast "View log" → deployment detail → click a step to filter the log.
 
@@ -134,94 +140,59 @@ Login, Servers, Apps, About, NotFound and the layout are in the main bundle. All
 
 ## 4. Color system
 
-### 4.1 DaisyUI theme tokens
+The full token tables (values, Tailwind names, rules) are in [`style.md` section 1](../style.md#1-color-tokens). This section summarizes how colors are used on screen.
 
-| Token | Light | Dark |
+### 4.1 Core tokens
+
+| Role | Light | Dark |
 |---|---|---|
-| `primary` | `#EA580C` | `#FB923C` |
-| `primary-content` | `#FFFFFF` | `#FFFFFF` |
-| `secondary` | `#7C2D12` | `#C2410C` |
-| `accent` | `#F97316` | `#FDBA74` |
-| `accent-content` | `#FFFFFF` | `#0F172A` |
-| `neutral` | `#0F172A` | `#1E293B` |
-| `neutral-content` | `#F8FAFC` | `#F8FAFC` |
-| `base-100` (page) | `#FFFFFF` | `#0F172A` |
-| `base-200` (raised) | `#F8FAFC` | `#1E293B` |
-| `base-300` (hover) | `#F1F5F9` | `#334155` |
-| `base-content` | `#0F172A` | `#F8FAFC` |
-| `info` | `#3B82F6` | `#60A5FA` |
-| `success` | `#059669` | `#34D399` |
-| `warning` | `#D97706` | `#FBBF24` |
-| `error` | `#DC2626` | `#FB7185` |
+| Page background | `#FAFAFA` | `#0A0A0A` |
+| Surface (cards, header, menus, modals) | `#FFFFFF` | `#111111` |
+| Subtle surface (inputs, table headers, code panes) | `#FAFAFA` | `#171717` |
+| Border / strong border / divider | `#EAEAEA` / `#D4D4D4` / `#F0F0F0` | `#262626` / `#404040` / `#1F1F1F` |
+| Text / secondary / muted | `#0A0A0A` / `#404040` / `#666666` | `#EDEDED` / `#D4D4D4` / `#A1A1A1` |
+| Accent / hover / soft | `#C2410C` / `#9A3412` / 8% | `#F97316` / `#FB923C` / 15% |
+| Text on accent | `#FFFFFF` | `#0A0A0A` |
 
-### 4.2 App CSS variables
+### 4.2 Semantic status colors
 
-| Variable | Light | Dark |
+| Meaning | Statuses | Tone | Pill (light) | Pill (dark) | Pulses |
+|---|---|---|---|---|---|
+| Running | deploying, running, queued | `info` (blue) | `#EFF6FF` / `#1D4ED8` | `#172554` / `#60A5FA` | yes |
+| Good | online, success, healthy | `success` (green) | `#ECFDF3` / `#15803D` | `#052E16` / `#4ADE80` | no |
+| Attention | stopped, cancelled, "secret rejected" | `warning` (amber) | `#FFFBEB` / `#B45309` | `#451A03` / `#FBBF24` | no |
+| Bad | failed, errored, unhealthy, offline, conflict | `danger` (red) | `#FEF2F2` / `#B91C1C` | `#450A0A` / `#F87171` | no |
+| Unknown | anything else | `neutral` | `#F5F5F5` / `#525252` | `#262626` / `#A3A3A3` | no |
+
+
+Meters and rings switch to red (`--danger-solid`) above 90%. A page-wide disk banner appears above 90% disk use.
+
+### 4.3 Metric and chart colors
+
+| Use | Light | Dark |
 |---|---|---|
-| `--brand` | `#EA580C` | `#FB923C` |
-| `--brand-soft` | `rgba(234,88,12,.10)` | `rgba(251,146,60,.20)` |
-| `--text-primary` | `#0F172A` | `#F8FAFC` |
-| `--text-secondary` | `#334155` | `#CBD5E1` |
-| `--text-muted` | `#64748B` | `#94A3B8` |
-| `--premium-border` | `rgba(234,88,12,.20)` | `rgba(251,146,60,.28)` |
-| `--premium-ring` (focus) | `rgba(194,65,12,.30)` | `rgba(253,186,116,.45)` |
-| `--premium-shadow` | `0 0 0 1px rgba(15,23,42,.06), 0 2px 8px rgba(15,23,42,.04)` | `0 0 0 1px rgba(255,255,255,.05), 0 2px 8px rgba(0,0,0,.3)` |
-| `--surface-bg` | `#FFFFFF` | `#1E293B` |
-| `--surface-inset-bg` | `#F8FAFC` | `#0F172A` |
-| `--overlay-bg` | `rgba(255,255,255,.90)` | `rgba(30,41,59,.92)` |
+| CPU (meters, sparklines) | teal `#14B8A6` | `#2DD4BF` |
+| Memory | indigo `#6366F1` | `#818CF8` |
+| Disk | amber `#F59E0B` | `#FBBF24` |
+| Chart series, in order | accent, teal, indigo, violet, amber, pink | accent `#F97316`, teal, indigo, violet, amber, pink |
 
-Sidebar variables:
+Status series on the status-mix bar: 2xx teal, 3xx indigo, 4xx amber, 5xx red.
 
-| Variable | Light | Dark |
-|---|---|---|
-| `--sidebar-bg` | white gradient, 90% → 80% opacity | orange corner glow over `#1A2538 → #111A2B` |
-| `--sidebar-border` | `rgba(234,88,12,.20)` | `rgba(251,146,60,.18)` |
-| `--sidebar-shadow` | `0 20px 50px -24px rgba(15,23,42,.25), 0 4px 14px -6px rgba(15,23,42,.08)` | `0 24px 60px -20px rgba(0,0,0,.7)` |
-| `--sidebar-highlight` | `inset 0 1px 0 rgba(255,255,255,.9)` | `inset 0 1px 0 rgba(255,255,255,.06)` |
+### 4.4 Icon tiles
 
-### 4.3 Data colors (charts and sparklines)
+Stat cards and app letter avatars use a tinted tile. The tones are `orange`, `indigo`, `teal`, `fuchsia` and `blue`. Each has a soft background and a strong foreground. Dark tiles use the foreground at 15% alpha.
 
-| Variable | Light | Dark |
-|---|---|---|
-| `--data-amber` | `#D97706` | `#FBBF24` |
-| `--data-blue` | `#3B82F6` | `#60A5FA` |
-| `--data-pink` | `#E879F9` | `#F472B6` |
-| `--data-purple` | `#8B5CF6` | `#A78BFA` |
-| `--data-teal` | `#14B8A6` | `#2DD4BF` |
+### 4.5 No gradients
 
-### 4.4 Semantic status colors
-
-Status UI uses Tailwind palette colors (`teal`, `amber`, `rose`), mostly at 10% fill and 20% border.
-
-| Meaning | Tone | Statuses | Pulses |
-|---|---|---|---|
-| In progress | brand | deploying, running, queued | yes |
-| Good | teal | online, success, healthy | no |
-| Attention | amber | stopped, cancelled, "secret rejected", "not published" | no |
-| Bad | rose | failed, errored, unhealthy, offline, conflict | no |
-| Unknown | neutral | anything else | no |
-
-Usage thresholds for meters and rings: **below 70 teal, 70 to 90 amber, above 90 rose**. A page-wide disk banner appears above 90%.
-
-Analytics error rate: 2% or more turns amber, 10% or more turns rose.
-
-### 4.5 Brand gradients
-
-| Use | Gradient |
-|---|---|
-| Primary button | `120deg, #9A3412, #EA580C, #F97316, #C2410C` at 300% size, animated |
-| Active sidebar item | `to bottom right, orange-500 → orange-600` |
-| Page header sheen | `110deg, surface → orange 10% (dark 20%) → surface` at 220% size |
-| `.text-gradient` | light `#EA580C → #C2410C`, dark `#FB923C → #FDBA74` |
-| Landing repo card top bar | `#9A3412 → #EA580C → #C2410C` |
+The dashboard has no gradient fills. The primary button, the header, page backgrounds and selected states are flat. The landing page keeps no gradient text either.
 
 ### 4.6 Theming mechanics
 
 - `data-theme="light|dark"` on `<html>`, managed by `ThemeContext`.
 - First visit follows the OS preference. The choice is saved in `localStorage` as `deploy-maintainer-theme`.
 - Tailwind's `dark:` variant is remapped to the `data-theme` attribute.
-- Switch themes from **Settings → Appearance**, or the sun/moon button on the landing page.
-- `body` fades background and text color over 300ms.
+- Switch themes from the account menu (Light / Dark segmented control) or from **Settings → Appearance**. The landing page keeps its own sun/moon button.
+- `body` fades background and text color over 150ms.
 
 ---
 
@@ -229,30 +200,29 @@ Analytics error rate: 2% or more turns amber, 10% or more turns rose.
 
 | Role | Font | Weights loaded |
 |---|---|---|
-| Headings and body | **Sora**, then system sans | 400, 500, 600, 700 |
-| Code, logs, ports, SHAs, URLs, env | **JetBrains Mono**, then system mono | 500, 600 |
+| All UI text | **Inter**, then system sans | 400, 500, 600, 700 |
+| URLs, SHAs, ports, env, logs, code | **JetBrains Mono**, then system mono | 400, 500 |
 
-All headings use `letter-spacing: -0.02em`.
+Headings use `letter-spacing: -0.01em`. The page title uses `-0.03em`, stat values `-0.02em`.
 
 ### Type scale in use
 
-| Element | Classes |
+| Element | Size / weight |
 |---|---|
-| Landing hero H1 | `text-4xl sm:text-5xl lg:text-7xl font-extrabold leading-[1.05]` |
-| Landing final CTA | `text-4xl md:text-6xl font-extrabold` |
-| Landing section H2 | `text-3xl sm:text-4xl md:text-5xl font-bold` |
-| Page title (PageHeader) | `text-2xl sm:text-3xl lg:text-4xl font-bold leading-tight tracking-tight` |
-| Modal title | `text-xl sm:text-2xl font-bold tracking-tight` |
-| Stat tile value | `text-2xl sm:text-3xl font-bold` |
-| Card / section title | `text-base font-semibold` |
-| Body | `text-sm`, secondary or primary color |
-| Hint / meta | `text-xs`, muted |
-| Field label | `text-[11px] font-semibold uppercase tracking-wider`, muted |
-| Micro label (stat, nav group) | `text-[10px] font-semibold uppercase`, tracking `wider` or `0.14em` |
-| `.label-eyebrow` (landing) | 11px, 700, uppercase, `0.16em`, brand |
-| Logs | `font-mono text-[12px] leading-relaxed` (11px in compact previews) |
+| Page title (`PageHeader` h1) | 28px / 600 / `-0.03em` |
+| Dialog title (`Modal`) | 16px / 600 |
+| Section title (card, settings group) | 16px / 600 |
+| Body | 14px / 400 |
+| Field label (`Input`, `Textarea`, `SelectSheet`) | 13px / 500, `text-fg-secondary`, normal case |
+| Card label, stat label | 13px, muted |
+| Stat value (`StatCard`) | 24px / 600 |
+| Hint, meta, sub-line, field error | 12px, muted (errors in danger color) |
+| Table header | 12px, muted, normal case |
+| Mono data (URLs, SHAs, ports) | 12–13px |
+| Logs | 12px mono, `leading-relaxed` (11px in compact previews) |
+| Chart axis | 11px, muted |
 
-The wordmark is "**Deploy** Maintainer", with "Maintainer" in light weight and brand color.
+There are no uppercase tracking labels on the dashboard. The landing page keeps one small uppercase eyebrow style.
 
 ---
 
@@ -264,258 +234,227 @@ The wordmark is "**Deploy** Maintainer", with "Maintainer" in light weight and b
 |---|---|
 | Between page blocks | `space-y-6` |
 | Card grid gap | `gap-4` |
-| Card padding | `p-5 sm:p-6` |
+| Card padding | `p-4` (stat cards), `p-5` (content cards) |
 | Form field stack | `space-y-4`, label to field `space-y-1.5` |
-| Dense lists | `space-y-2` |
-| Page container | `max-w-6xl`, `px-4 sm:px-6 lg:px-8`, `py-6 lg:py-8` |
-| Landing sections | `py-20` to `py-28` |
+| Modal padding | `px-5 py-4` for header, body and footer |
+| Page container | `max-w-[1200px]`, `px-4 sm:px-6`, `py-8` |
 
 ### Corner radius
 
 | Radius | Used on |
 |---|---|
-| `rounded-full` | pills, tabs, filter chips, meters, toggles |
-| `rounded-lg` | small icon buttons |
-| `rounded-xl` | inset rows, menu items, secondary icon buttons |
-| `0.9rem` | all `.btn-base` buttons, toasts |
-| `rounded-2xl` | cards, inputs, callouts, log panes |
-| `rounded-3xl` | sidebar, desktop modals, large landing cards |
-| `28px` top | mobile bottom sheet |
+| `rounded-full` | status pills, toggles, avatar, progress bars, step dots |
+| `rounded-md` (6px) | buttons, inputs, selects, menu items, small icon buttons, segmented items (`rounded-[5px]`) |
+| `rounded-lg` (8px) | cards, tables, menus, icon tiles, empty states, code panes, disk banner |
+| `rounded-xl` (12px) | modals on desktop, mobile sheet top corners |
+
+No `rounded-2xl` or `rounded-3xl` on the dashboard.
 
 ### Elevation
 
 | Level | Treatment |
 |---|---|
-| 0 Inset | border only (`.surface-inset`) |
-| 1 Resting | `--premium-shadow` (`.surface`) |
-| 2 Hover | lift 2px + `shadow-lifted` `0 4px 16px rgba(15,23,42,.10)` |
-| 3 Floating | `.surface-overlay` with 6px blur |
-| 4 Modal | `0 25px 60px -15px rgba(15,23,42,.25)` over a blurred scrim |
+| Resting (cards, tables, inputs) | 1px border only, no shadow |
+| Floating (menus, toasts, modals) | 1px border plus `--shadow-overlay`: `0 8px 30px rgba(0,0,0,.08)` light, `.5` dark |
+| Scrim | `bg-black/40` behind modals |
 
 ### Z-index
 
 | Layer | z |
 |---|---|
-| Background orbs | 0 |
-| Page content | 10 |
-| Desktop sidebar | 20 |
-| Mobile top bar, dropdown menus | 30 |
-| Mobile drawer, landing navbar | 40 |
+| Sticky header | 30 |
+| Header dropdown menus (server switcher, account menu) | 40 |
 | Modal | 9999 |
 
 ### Icons
 
-lucide-react. Sizes: `h-3`/`h-3.5` inline, `h-4` in buttons and fields, `h-4.5` in nav, `h-5` in header badges, `h-6` in empty states.
+lucide-react. Sizes: `h-3.5 w-3.5` inline and in menus, `h-4 w-4` in buttons and fields, `h-[18px] w-[18px]` in empty states.
 
-The **icon badge** recurs everywhere: a rounded square (`h-10` to `h-12`, `rounded-2xl`) with a `--brand-soft` fill and a brand icon.
-
-Recurring meanings: `Rocket` deploy, `LayoutGrid` apps, `PlusCircle` new, `Plug` ports, `BarChart3` analytics, `Server` server or backend, `Globe` website, `Layers` all servers, `RotateCcw` rollback, `Trash2` delete.
+Recurring meanings: `Rocket` deploy, `LayoutGrid` apps, `Plus` new, `Activity` live, `Layers` all servers, `Settings` settings, `LogOut` log out, `Server` server or backend, `ExternalLink` visit, `Clock` time.
 
 ---
 
 ## 7. Backgrounds and surfaces
 
-### Page background (fixed attachment)
+### Page background
 
-```css
-/* light */
-radial-gradient(circle at 8% 0%,  rgba(30,27,75,.08),  transparent 38%),
-radial-gradient(circle at 96% 0%, rgba(194,65,12,.08), transparent 34%),
-linear-gradient(180deg, #fff 0%, #f8fafc 52%, #f1f5f9 100%);
-
-/* dark */
-radial-gradient(circle at 8% 0%,  rgba(251,146,60,.20), transparent 38%),
-radial-gradient(circle at 96% 0%, rgba(56,189,248,.12), transparent 34%),
-linear-gradient(180deg, #020617 0%, #0f172a 50%, #1e293b 100%);
-```
-
-`AppShell` adds three blurred orbs (primary, accent, secondary at 10%) that drift slowly. They are decorative and ignore pointer events.
+A flat fill: `var(--bg)`, which is `#FAFAFA` in light and `#0A0A0A` in dark. No gradients, orbs or fixed decoration.
 
 ### Surface classes
 
-| Class | Fill | Border | Extra | Use |
+| Class | Fill | Border | Shadow | Use |
 |---|---|---|---|---|
-| `.surface` | `--surface-bg` | premium | resting shadow | cards |
-| `.surface-inset` | `--surface-inset-bg` | premium | none | rows and nested panels |
-| `.surface-overlay` | `--overlay-bg` | premium | shadow, `blur(6px)` | modals, mobile top bar, menus, tooltips |
-| `.surface-sidebar` | `--sidebar-bg` | sidebar | highlight + deep shadow, `blur(20px)` | sidebar and drawer |
-| `.surface-interactive` | | | 2px hover lift | clickable cards |
+| `.card` | `--surface` | 1px `--border`, 8px radius | none | cards, tables, stat cards |
+| `.card-subtle` | `--surface-subtle` | 1px `--border`, 8px radius | none | inset panels |
+| `.overlay` | `--surface` | 1px `--border` | `--shadow-overlay` | menus, modals, toasts |
+| `.surface-interactive` | | | | hover adds `border-strong` and subtle fill |
 
-They sit in `@layer components`, so Tailwind utilities can override them.
+`GlassCard` maps its variants to these classes (section 9).
 
 ### Scrollbars
 
-Thin everywhere. Slate gradient thumb with pill shape, 10px in WebKit, dark track in dark mode.
+Thin in both themes. Global bars are 8px with a pill thumb in the strong border color. `.custom-scrollbar` is 6px for panes inside modals, logs and tab rows.
 
 ---
 
 ## 8. Layout shell
 
-### Desktop (1024px and up)
+### Desktop and mobile
 
 ```
-┌────────────────────────────────────────────────────────────┐
-│ ╭──────────╮   [ disk warning banner, only if > 90% ]      │
-│ │ Logo   ⇤ │                                               │
-│ │ Server ▾ │   ┌─ PageHeader ───────────────── actions ─┐  │
-│ │ PROJECTS │   │ ▌[icon] EYEBROW / Title / subtitle     │  │
-│ │  Apps    │   └────────────────────────────────────────┘  │
-│ │  New app │                                               │
-│ │  Deploys │   ┌─ content cards ───────────────────────┐   │
-│ │ THIS SRV │   │                                       │   │
-│ │  ...     │   └───────────────────────────────────────┘   │
-│ │ WORKSPACE│            max-width 72rem, centered          │
-│ ╰──────────╯                                               │
-└────────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────┐
+│ ■ Deploy Maintainer  /  prod-ec2 ▾  ● online          [AS ▾]   │  header row, 56px, sticky
+│ Apps   Deployments•   Ports & routes   Analytics   Resources   │  tab bar, active = 2px accent underline
+│ Server settings                                                │  (scrolls sideways on narrow screens)
+├────────────────────────────────────────────────────────────────┤
+│ [disk banner, only above 90% disk]                             │
+│                                                                │
+│  Apps                                          [Import] [+ New app]
+│  Every GitHub repo deployed on this server.                    │  PageHeader
+│                                                                │
+│  [stat] [stat] [stat] [stat]                                   │  StatCards
+│  ┌ apps list ───────────────────┐  ┌ aside 280px ───────┐      │
+│  │ rows                         │  │ activity           │      │
+│  └──────────────────────────────┘  │ server health       │      │
+│                                    └─────────────────────┘      │
+│                  content max-width 1200px, centered            │
+└────────────────────────────────────────────────────────────────┘
 ```
 
-### Sidebar
+### Header
 
-| Property | Expanded | Collapsed |
-|---|---|---|
-| Width | `w-72` (18rem) | `w-20` (5rem) |
-| Content left padding | `19.5rem` | `7rem` |
-| Position | fixed, 1rem inset from top, bottom and left | same |
-| Nav items | icon + label + description | 44px icon square, tooltip with both |
-| Server switcher | `SelectSheet` with status dots | server icon button to `/dashboard` |
-| Group headings | uppercase micro label | short divider line |
+[`Header`](../web/src/components/layout/Header.jsx) is sticky (`top-0`, z-30), with a surface background and a bottom border. It has two rows.
 
-- State persists in `localStorage` as `dm_sidebar_collapsed`.
-- Active item: orange gradient, white text, soft orange glow.
-- A pulsing dot on **Deployments** means a deploy is running (hidden when collapsed).
-- Server groups appear only inside a server. The Workspace group is always pinned to the bottom.
+**Row 1** (56px, `px-4 sm:px-6`):
 
-| Group | Item | Description shown |
-|---|---|---|
-| Projects | Apps | Everything deployed here |
-| Projects | New app | Deploy a GitHub repo |
-| Projects | Deployments | Each deploy run and its logs |
-| This server | Ports & routes | Port and URL path per app |
-| This server | Analytics | Traffic per app |
-| This server | Resources | CPU, memory and disk |
-| This server | Server settings | Connection, backup, cleanup |
-| Workspace | All servers | Switch or add servers |
-| Workspace | Settings | Theme, password, log out |
+| Element | Behaviour |
+|---|---|
+| Logo mark and wordmark | 24px accent square and "Deploy Maintainer" (wordmark hidden below 640px). Links to `/dashboard` |
+| `/` separator | muted, shown only inside a server |
+| Server switcher | ghost-style button with the server name and a chevron. Opens an overlay list with status dots, a check on the current server and "All servers" |
+| Server status pill | `StatusPill` for the current server (hidden below 640px). Shows `unauthorized` as "secret rejected" in warning |
+| Account menu | 32px initials avatar on accent-soft. Opens: email, Settings, All servers, Light / Dark, Log out |
 
-### Mobile (below 1024px)
+**Row 2** (tab bar): a horizontal scroll row with no visible scrollbar. Tabs are 14px / 500 with a 2px bottom border. The active tab has the accent underline and primary text.
 
-- Sticky blurred top bar: menu button, logo and wordmark, current server name chip.
-- Drawer from the left (`w-72`, max 85vw), spring animation, blurred black scrim.
-- Close with the X, a scrim tap, a left swipe, or by picking an item.
-- Body scroll is locked while open.
+- Inside a server: Apps, Deployments (blue pulsing dot while a deploy runs), Ports & routes, Analytics, Resources, Server settings.
+- Outside a server: Servers and Settings.
+
+There is no sidebar and no mobile drawer. The sidebar collapse state and its storage key are gone.
+
+### Content container
+
+`max-w-[1200px] mx-auto`, `px-4 sm:px-6`, `py-8`. The disk banner sits in the same container above the page.
 
 ---
 
 ## 9. Component library
 
-All in `web/src/components/ui/`.
+All in `web/src/components/ui/`. APIs are listed in [`style.md` sections 6–10](../style.md#6-buttons). This section explains how each one is used.
 
 ### Button
 
 | Variant | Look | Use |
 |---|---|---|
-| `primary` (default) | animated orange gradient, white text, inset highlight | the main action |
-| `ghost` | surface fill with premium border | secondary actions |
-| `danger` | solid `error` | destructive or stop |
+| `primary` (default) | accent fill, white text (dark: near-black text), hover accent-hover | the main action in an area |
+| `ghost` | surface fill with a border, hover subtle fill | secondary actions |
+| `danger` | solid red fill, white text | destructive or stop actions |
 
-| Size | Min height | Padding |
-|---|---|---|
-| `sm` | 44px | `px-3.5 py-1.5 text-sm` |
-| `md` (default) | 44px | `px-5 py-2.5`, `text-sm sm:text-base` |
-| `lg` | 48px | `px-6 py-3 text-base` |
-| `icon` | 44 × 44px | `p-2.5` |
+| Size | Min height |
+|---|---|
+| `sm` | 32px (40px below 640px) |
+| `md` (default) | 36px (40px below 640px) |
+| `lg` | 40px |
+| `icon` | 36 × 36px (40 below 640px) |
 
-States: hover lifts 1px (primary also speeds its gradient from 2.2s to 1.2s), active scales to 0.98, disabled is 50% opacity, `loading` shows a spinner and disables the button. Icons are `h-4 w-4` before the label.
+Hover does not lift or scale. Disabled is 50% opacity with no pointer events. `loading` shows a spinner before the label and disables the button. Icons are `h-4 w-4` before the label.
 
 ### GlassCard
 
 The standard card. The name is historical: there is no glassmorphism.
 
-| Variant | Maps to |
+| Variant | Renders as |
 |---|---|
-| `strong` | `.surface-overlay rounded-2xl` |
-| `mid` (default) | `.surface rounded-2xl` |
-| `light` | `.surface-inset rounded-xl` |
+| `mid` (default) | `.card` |
+| `light` | `.card-subtle` |
+| `strong` | `.overlay` with `rounded-lg` (used sparingly, for elevated content) |
 
-Fades in and rises 8px over 250ms. With `interactive`, hover lifts and tap scales to 0.99.
+Padding is `p-5`. `interactive` adds a border and subtle fill on hover. No entrance animation.
 
 ### PageHeader
 
-Props: `icon`, `eyebrow`, `title`, `actions`, `children` (subtitle). A card with the drifting orange sheen, a 4px brand stripe on the left, an icon badge, an eyebrow pill and an `h1`. Actions wrap below the title on phones.
+Props: `title`, `eyebrow`, `actions`, `children` (subtitle). `icon` is accepted but not rendered. The title is an `h1` at 28px. The eyebrow is a small muted line above it, and the subtitle is 14px muted below it. Actions sit on the right and wrap below the title on phones.
 
-Eyebrows in use: Dashboard, Projects, Deploy, App, History, Deployment, This server.
+Subtitles define terms on each page, for example "An app is one GitHub repo deployed on this server".
 
-### Input and Textarea
+### Input, Textarea and SelectSheet
 
-- `.field-base`, `rounded-2xl`, min 44px, uppercase micro label.
-- Focus: orange border plus a 3px soft ring.
-- Optional leading icon. Password fields get a show/hide eye.
-- `hint` shows in muted text and is replaced by `error` in rose with a rose ring.
-- Textarea is monospace.
-
-### SelectSheet
-
-Replaces native selects. A field-like button with a caret opens a small modal list. Optional search box. The selected option gets a `--brand-soft` fill.
+- `.field-base`: 1px border, subtle fill, 36px tall (40 below 640px), `rounded-md`.
+- Focus: accent border and a 3px accent-soft ring. Hover: strong border.
+- Labels are 13px / 500 above the field. Hints are 12px muted. Errors are 12px red, with a red border and `aria-invalid`.
+- `Input` has an optional leading icon and a show/hide button on password fields.
+- `Textarea` uses monospace 13px (env files, scripts, JSON).
+- `SelectSheet` replaces native selects. The field-style button opens a small modal list, with search when `searchable`. The selected option has an accent-soft fill.
 
 ### Modal
 
 | Aspect | Behaviour |
 |---|---|
-| Sizes | `sm` `md` (default) `lg` `xl` |
-| Desktop | centered, `rounded-3xl`, max 85vh |
-| Mobile (<640px) | bottom sheet, grab handle, drag down to close, max 90dvh |
-| Structure | fixed header with close button, scrolling body, fixed footer |
-| Footer | right aligned on desktop, stacked with primary on top on mobile, safe-area padding |
-| Motion | spring (damping 30, stiffness 320) plus one shimmer sweep |
-| Dismiss | Escape, scrim click, X |
-| Focus | first focusable element is focused, body scroll locked |
+| Sizes | `sm`, `md` (default), `lg`, `xl` |
+| Desktop | centered, `rounded-xl`, max 85vh, overlay shadow, `bg-black/40` scrim |
+| Mobile (below 640px) | bottom sheet with a grab handle, drag down past 100px or flick to close, max 90dvh |
+| Structure | header with title and close button, scrolling body, footer |
+| Footer | right aligned on desktop, stacked with the primary action on top on mobile, safe-area padding |
+| Motion | desktop fades in and rises 4px over 150ms. Mobile uses a spring (damping 32, stiffness 340) |
+| Dismiss | Escape, scrim click, close button |
+| Focus | first focusable element is focused, Tab cycles inside, focus returns on close, body scroll locked |
 
 Portal rendered to `document.body`.
 
 ### ConfirmDialog
 
-A small modal with Cancel and a confirm button (`tone`, default `danger`). When `confirmText` is set, the user must type it exactly before confirm is enabled.
+A small modal with Cancel (ghost) and a confirm button. `tone` defaults to `danger`. When `confirmText` is set, the user must type it exactly before confirm is enabled.
 
 ### Tabs
 
-Pill segmented control inside an inset track. The active tab is solid brand with white text. Min height 38px.
+- **Underline** (default): page sections such as app detail. Text is muted, the active tab has primary text and a 2px accent underline. The row scrolls sideways on narrow screens.
+- **Segmented**: small toggles such as the log stream (Output / Errors) and log export streams. A subtle track, with the active item on a surface with a border.
 
 ### Toggle
 
-48 × 28px switch with `role="switch"`. Brand when on. Optional label.
+36 × 20px switch with `role="switch"`. Accent when on, strong border when off. Optional label.
 
 ### StatusPill
 
-Rounded pill with a 6px dot and a tone (`brand`, `teal`, `amber`, `rose`, `neutral`). `statusTone(status)` maps a status string to tone and pulse.
+Rounded pill with a 6px dot, 12px text, and a tone: `info`, `success`, `warning`, `danger` or `neutral`. `pulse` animates the dot. `statusTone(status)` maps a status string to a tone and pulse. Legacy tone names (`brand`, `teal`, `amber`, `rose`) still map to the new tones.
 
 ### EmptyState
 
-Inset panel, centered: icon badge, title, short description, optional action.
+Dashed border card, centered: small neutral icon tile, title, one-line description, optional action.
 
 ### Loader
 
-Spinning ring with a glowing center dot, a soft brand halo, a label and three bouncing dots.
+A 20px spinner (accent top border) with a 13px muted label. `role="status"`.
 
-### Meter and Ring
+### Meter, Ring and Sparkline
 
-- **Meter:** 8px bar with label and percentage. Fills over 1.2s.
-- **Ring:** SVG circle (160px default, 135px on Resources) with a large percentage in the center.
+- **Meter:** 6px bar, label and value above it. Fill colors: CPU teal, Memory indigo, Disk amber. Above 90% the fill is red. The fill animates over 0.5s.
+- **Ring:** SVG circle (160px default, 8px stroke) with the value in the center. Same color rules. Animates over 0.6s.
+- **Sparkline:** bare SVG polyline, 1.75px stroke, teal by default. Renders empty space with fewer than two points.
 
-### Sparkline
+### StatCard and IconTile
 
-A bare SVG polyline, 1.75px stroke. Renders empty space with fewer than two points.
+- **StatCard:** `card p-4`. An icon tile sits at the top right when `icon` is set. Label 13px muted, value 24px, sub-line 12px in `subTone` (muted, success or danger).
+- **IconTile:** 32px rounded tile holding an icon or a letter. Used by stat cards and app letter avatars.
 
-### Reveal
+### Reveal and Logo
 
-Scroll reveal used on the landing page: fade and 28px rise over 550ms when 15% visible, with optional delay.
-
-### Logo
-
-`/logo.png`, `object-contain`, not draggable. Favicon and touch icon are in `web/public/`.
+- **Reveal:** scroll reveal on the landing page. Fades and rises 28px over 550ms when visible. Turns off under reduced motion.
+- **Logo:** `/logo.png`, `object-contain`, not draggable. The header uses the accent square instead.
 
 ### Toasts
 
-Bottom center. Blurred overlay fill, premium border, lifted shadow, `0.9rem` radius. Success icon is brand colored, error icon is `#DC2626`. Deploy toasts include a **View log** link and finished ones stay 6 seconds.
+Bottom center. Surface fill, 1px border, `--shadow-overlay`, 8px radius, 14px / 500 text. Success icon is green, error icon is red. Deploy toasts include a **View log** accent link.
 
 ---
 
@@ -523,36 +462,36 @@ Bottom center. Blurred overlay fill, premium border, lifted shadow, `0.9rem` rad
 
 | Component | What it is | UX detail |
 |---|---|---|
-| `ActivityPanel` | running and recent deploys | live cards show the last 8 log lines, polled every 2.5s. Three most recent finished runs below |
+| `ActivityPanel` | running and recent deploys | live cards show the last 8 log lines, polled every 2.5s. Each live row has a pulsing blue dot. Three most recent finished runs below, with a colored dot and ring per status |
 | `ServerHealthCard` | CPU, RAM, disk meters | whole card links to Resources. Hidden until data arrives |
-| `DiskBanner` | rose warning strip | shown above 90% disk |
-| `DeploymentRow` | one run | status pill, number, tags (rollback, previous restored, auto-rollback), branch, mode, SHA, duration, age |
-| `StepTimeline` | vertical pipeline | numbered dots become spinner, check, cross or dash. Click a step to filter logs, click again to clear |
-| `LogViewer` | log console | step filter chips, auto-scroll toggle (pauses when you scroll up), copy, download, last 3,000 lines rendered, stderr rose, commands brand, ANSI stripped, box-drawn tables don't wrap |
-| `LogExport` | time range export | presets (hour, 24h, 7 days, everything), from/to pickers, Both/Output/Errors |
-| `CommitHistory` | commits against what is live | "newer", "Deployed" (teal, Live badge) and "older" dividers, warning on force-push |
-| `AddServerDialog` | wizard | Details → Configure → Verify with numbered step indicator. Generates ID and secret, copy snippet, retry on failure. Rotate mode skips Details |
+| `DiskBanner` | red-tinted strip | shown above 90% disk |
+| `DeploymentRow` | one run | status pill, number, tags (rollback, previous restored, auto-rollback), branch chip, mode, SHA, duration, age |
+| `StepTimeline` | vertical pipeline | dots show spinner (running), check (success), cross (failed) or dash (pending and skipped). Click a step to filter logs, click again to clear |
+| `LogViewer` | log console | step filter chips (segmented), auto-scroll toggle (pauses when you scroll up), copy, download, last 3,000 lines rendered. Errors red, commands accent, info muted, output secondary. ANSI stripped |
+| `LogExport` | time range export | presets (hour, 24h, 7 days, everything), from/to pickers, Both / Output / Errors segmented tabs |
+| `CommitHistory` | commits against what is live | "newer", "Deployed" and "older" dividers, warning on force-push |
+| `AddServerDialog` | wizard | Details → Configure → Verify with numbered steps. Generates ID and secret, copy snippet, retry on failure. Rotate mode skips Details |
 | `DeployDialog` | deploy options | branch, Update or Fresh choice cards, Force deploy checkbox, list of steps that will run |
 | `DuplicateDialog` | clone an app | name with slug preview, branch, port, Node version, copy env and deploy toggles |
-| `EnvEditor` | key/value editor | masked values, search above 4 rows, duplicate key errors, copy and paste `.env`, pasting `KEY=value` into a key box splits into rows |
+| `EnvEditor` | key/value editor | masked values, search above 4 rows, duplicate key errors, copy and paste `.env`. Pasting `KEY=value` into a key box splits into rows |
 | `StepsEditor` | pipeline editor | toggle steps, locked steps say "Always runs", custom steps reorder with arrows, health check shows a copyable AI prompt, export JSON |
 | `RepoPicker` | searchable repo list | 250ms debounce, refresh button, lock icon for private |
 | `BranchPicker` | branch select | prefers `main`, then `master`. Search above 8 branches |
 | `RootDirPicker` | folder browser | breadcrumbs, badges for `package.json` and `index.html` |
 | `NodeVersionPicker` | version field | auto-detects and shows the source, chips for installed versions, never overwrites a manual edit |
-| `OccupiedPortsModal` | port helper | teal suggested free ports, occupied list with conflicts, one click to fill |
-| `ErrorBoundary` | crash card | message, reload, go home. Clears on navigation |
-| `ConnectionLost` | backend down | amber icon, Try again, About link. Shown instead of bouncing to login |
+| `OccupiedPortsModal` | port helper | suggested free ports, occupied list with conflicts, one click to fill |
+| `ErrorBoundary` | crash card | centered card, message, reload, go home. Clears on navigation |
+| `ConnectionLost` | backend down | Try again, About link. Shown instead of bouncing to login |
 
 ### Analytics components
 
-- Controls: time range (1h, 24h, 7d, 30d) and an app multi-select where empty means all.
-- Summary tiles: total requests, busiest app, error rate.
-- **Requests by app:** horizontal bars, leader in brand, others muted.
-- **Status mix:** single stacked pill bar plus legend. 2xx teal, 3xx blue, 4xx amber, 5xx `#F43F5E`.
-- **Requests over time:** full-width lines, top 8 apps. Color order: brand, teal, blue, purple, amber, pink.
+- **Controls:** time range (1h, 24h, 7d, 30d) and an app multi-select where empty means all.
+- **Summary tiles:** `StatCard`s for total requests, busiest app and error rate.
+- **Requests by app:** horizontal bars, leader in accent, others muted.
+- **Status mix:** a single stacked bar plus legend. 2xx teal, 3xx indigo, 4xx amber, 5xx red.
+- **Requests over time:** full-width lines, top 8 apps. Series colors in order: accent, teal, indigo, violet, amber, pink.
 - **Busiest hours:** vertical bars in local time with the peak highlighted.
-- Shared look: no tick lines, 11px muted ticks, dashed horizontal grid, custom overlay tooltip, chart animation off, grid dims to 60% while reloading.
+- Shared look: 11px muted ticks, no tick lines, dividers as the grid, custom overlay tooltip, no chart animation, grid dims while reloading.
 
 ---
 
@@ -562,41 +501,41 @@ Bottom center. Blurred overlay fill, premium border, lifted shadow, `0.9rem` rad
 
 | # | Section | Design |
 |---|---|---|
-| 1 | Navbar | fixed, transparent, turns into an overlay after 40px scroll. Anchor links, theme toggle, "Open dashboard", mobile dropdown |
-| 2 | Hero | two columns. Badge, huge headline with gradient text, two CTAs, three checks. Right: tilted 3D browser mock that autoplays a deploy, with floating success and rollback cards. Orbs and a 32px dot grid behind |
-| 3 | Stack strip | endless marquee of tech pills, pauses on hover, edge fades |
-| 4 | Problems | three cards with a brand left border |
-| 5 | Features | four alternating text and interactive mock rows (servers, pipeline, live logs, rollback), then eight small cards |
-| 6 | How it works | four numbered gradient circles on a vertical line |
+| 1 | Navbar | fixed top bar, anchor links, theme toggle, "Open dashboard", mobile dropdown |
+| 2 | Hero | two columns: badge, headline, two CTAs, three checks. Right: a browser mock that plays a deploy, with status cards |
+| 3 | Stack strip | marquee of tech pills, pauses on hover |
+| 4 | Problems | three cards |
+| 5 | Features | alternating text and interactive mock rows (servers, pipeline, live logs, rollback), then small cards |
+| 6 | How it works | four numbered steps |
 | 7 | Architecture | Browser → Control plane → Agents diagram |
-| 8 | Stats | dark `neutral` band, four large figures |
-| 9 | Open source | repo card with live GitHub stars and forks, folder tiles, copyable clone command |
-| 10 | Developer | avatar card with a gradient initials fallback |
-| 11 | FAQ | sticky heading left, accordion right, one open at a time |
-| 12 | Final CTA | centered headline over a large orb |
+| 8 | Stats | dark band |
+| 9 | Open source | repo card with live GitHub stars and forks, copyable clone command |
+| 10 | Developer | avatar card |
+| 11 | FAQ | accordion, one open at a time |
+| 12 | Final CTA | centered headline and a flat primary button |
 | 13 | Footer | dark, four columns |
 
-Sections alternate transparent and `base-200` to separate them. "Open dashboard" goes to `/dashboard` when signed in, otherwise `/login`.
+Sections alternate transparent and `base-200`. "Open dashboard" goes to `/dashboard` when signed in, otherwise `/login`. The landing mocks use the same cards, header and table look as the dashboard.
 
 ### 11.2 Login
 
-Centered `strong` card (`max-w-sm`): large logo, wordmark, email and password with icons, full-width large button, link to About. Errors show under the password field and as a toast. Supports a `?next=` return path.
+Centered 400px card: logo, wordmark, email and password with icons, full-width primary button, link to About. Errors show under the password field and as a toast. Supports `?next=`, which must start with `/`.
 
 ### 11.3 Servers (`/dashboard`)
 
 - Header with **Add Server**.
-- Two-column card grid. The whole card is a link.
-- Card: name, mono URL, status pill, kebab menu (Rename, Edit URL, Rotate secret, Remove), three stats (Version, Host, Last seen), then app count and CPU/RAM/Disk meters when online.
+- Card grid. Each card is a link: name, mono URL, status pill, kebab menu (Rename, Edit URL, Rotate secret, Remove), stats (Version, Host, Last seen), and app count with CPU, RAM and disk meters when online.
 - Offline and rejected-secret cards explain what to do.
 - Refresh every 15s, summaries every 30s, only while the tab is visible.
-- Remove requires typing the server name and states that nothing changes on the box.
+- Remove requires typing the server name and says that nothing changes on the box.
 
 ### 11.4 Apps (`/s/:id`)
 
-- Header with **New App**.
-- Activity panel and server health side by side.
-- App grid: 1 → 2 → 3 columns.
-- Card: name, type line, status and health pills, repo with branch chip, mono URL, last deployed, footer with **Deploy**, **Visit** (static sites only) and a "Details" cue.
+- **PageHeader** "Apps" with the subtitle "Every GitHub repo deployed on this server." Actions: **Import** (ghost, links to Server settings backup) and **New app** (primary, links to `/new`).
+- **Stat row** (1 column, 2 from 640px, 4 from 1024px): Apps (count, "N healthy"), Deploying now (count, "in progress" or "idle"), Last deploy (relative time), Server uptime (since last reboot). Tones: orange, blue, indigo, teal.
+- **Apps list** (card): header row with Name, Source, Status, Last deploy. Each row has a letter avatar (`IconTile`), name, mono URL, repo, branch chip, SHA, status pill (and health pill when monitoring is on), last deploy, and actions: **Deploy** (ghost, small) and **Visit** (static sites only). Below 640px rows stack.
+- **Aside** (280px min): `ActivityPanel` and `ServerHealthCard`.
+- Empty state: `EmptyState` with a **New app** button.
 
 ### 11.5 New app
 
@@ -605,7 +544,7 @@ A single scrolling form of numbered section cards:
 1. Repository
 2. Branch
 3. Root directory
-4. Project type (detection banner plus four preset cards: Node, TypeScript, Frontend, Static HTML)
+4. Project type (detection banner plus four preset choice cards: Node, TypeScript, Frontend, Static HTML). Selected card: accent border and accent-soft fill
 5. Name and port
 6. Node version (hidden for static HTML)
 7. Environment variables (hidden for static HTML)
@@ -615,89 +554,84 @@ Smart defaults: name derived from repo and branch or folder, port and steps fetc
 
 ### 11.6 App detail
 
-- Header: status and health pills, `repo @ branch`, actions Deploy, Restart, Stop, Duplicate, Delete.
+- Header: title, status and health pills, `repo @ branch` subtitle. Actions: Deploy, Restart, Stop, Duplicate (ghost, small) and Delete (danger).
 - Amber banner when newer commits exist, with **Deploy latest**.
-- Tabs (stored in `?tab=`): Overview, Environment, Steps, Deployments, Commits, Runtime logs (hidden for static).
-- Overview is a 1 → 2 → 3 column grid of label/value fields, with inline root directory edit and staged deploy toggle.
+- Underline tabs (stored in `?tab=`): Overview, Environment, Steps, Deployments, Commits, Runtime logs (hidden for static).
+- Overview: label and value fields in a grid (13px muted labels), with inline root directory edit and staged deploy toggle.
 - Env and Steps have a save button that enables only when changed.
-- Runtime logs show newest first, with Output and Errors streams and export.
+- Runtime logs: newest first, with Output and Errors segmented tabs, a code pane and export.
 - Delete requires typing the app name and lists exactly what is removed.
 
 ### 11.7 Deployments
 
-Four filters (App, Status, Branch, Mode) inline on desktop, inside a "Filters (n)" modal on phones. List of rows, 25 per page, **Load more**.
+PageHeader, four filters (App, Status, Branch, Mode) in a row of fields on desktop and inside a "Filters (n)" modal on phones. Rows are `DeploymentRow`s with status pill, number, app, branch chip, mode, SHA, duration and age. 25 per page, **Load more**.
 
 ### 11.8 Deployment detail
 
 - Header `app #n`, status pill, branch, mode, Node. Actions: Stop (while running), Rollback to this (on success), View app.
-- Notices: auto-rollback triggered (amber), is an auto-rollback (amber), previous version restored (teal), failure reason (rose).
-- Metadata row: commit, previous → new, started, duration.
-- Two columns: 280px step timeline, flexible log viewer. Stacks below 1024px.
+- Notices as soft semantic banners: auto-rollback triggered (warning), is an auto-rollback (warning), previous version restored (success), failure reason (danger).
+- Metadata strip: commit, previous → new, started, duration.
+- Two columns: a step timeline and a flexible log viewer. Stacks below 1024px.
 - Live over Server-Sent Events with backoff reconnect (up to 8s) and per-frame batching.
 
 ### 11.9 Ports & routes
 
-A table in a flush card. Columns: Port, App, Public URL path, Process, Last deploy. The first row is the dashboard itself, tinted and tagged "this dashboard". Conflicts show a rose pill and reason. Rows become cards on phones. Polls every 10s.
+A table in a card. Columns: Port, App, Public URL path, Process, Last deploy. The first row is the dashboard itself, tagged "this dashboard". Conflicts show a danger pill and reason. Rows become stacked cards on phones. Polls every 10s.
 
 ### 11.10 Analytics
 
-Header, warnings, controls, three tiles, then a two-column chart grid. Distinct states for loading, error with retry, disabled, logging not set up (copyable command and enable button), and no traffic. Polls every 60s.
+Header, warnings, controls, `StatCard` tiles, then a two-column chart grid. Distinct states for loading, error with retry, disabled, logging not set up (copyable command and enable button), and no traffic. Polls every 60s.
 
 ### 11.11 Resources
 
-Six info chips, three ring cards (CPU, RAM, Disk) each with a detail chip and sparkline, a disks card with meters, and a sortable apps table (Memory or Folder size) that becomes cards on phones.
+Six info chips, three ring cards (CPU, RAM, Disk) with metric colors and a sparkline, a disks card with meters, and an apps table (sort by Memory or Folder size) that becomes cards on phones.
 
 ### 11.12 Server settings
 
+Section cards with a 16px title and muted description.
+
 - **GitHub & server info:** read-only token owner, rate limit, scopes, apps directory, Nginx state, domain.
-- **Backup:** export (app toggles and passphrase of 8+ characters) and import (file drop-style button, preview with conflict pills, Create or Skip per app, rename, deploy after).
+- **Backup:** export (app toggles and passphrase of 8+ characters) and import (file picker, preview with conflict pills, Create or Skip per app, rename, deploy after).
+- Toggles for on/off options. Status pills for server checks.
 
 ### 11.13 Account settings
 
-Two columns: Appearance (Light/Dark radio cards) plus About and Log out rows on the left, Change password (12+ characters) on the right.
+Section cards: Appearance (segmented Light / Dark), About, Change password (12+ characters). A "Log out" row ("Sign out of this device") sits in the same list.
 
 ### 11.14 Fallback screens
 
-Not found, server not found, couldn't load server, connection lost and crash screens all share one pattern: centered card, icon badge, title, one sentence, one or two actions.
+Not found, server not found, couldn't load server, connection lost and crash screens share one pattern: a centered card (max 400px) with a title, one sentence and one or two actions.
 
 ---
 
 ## 12. Motion
 
-### Easing
+### Rules
 
-| Name | Curve |
-|---|---|
-| Spring (standard) | `cubic-bezier(0.22, 1, 0.36, 1)` |
-| Exit | `cubic-bezier(0.55, 0, 1, 0.45)` |
-| Meters and rings | `cubic-bezier(0.4, 0, 0.2, 1)` |
-
-`.ui-transition` animates color, background, border, opacity, shadow and transform over 200ms.
+- Transitions are 150ms ease on color, background, border and opacity.
+- Modals fade and rise 4px (desktop) or slide up with a spring (mobile).
+- Meters and rings fill once on mount (0.5s and 0.6s).
+- Loops are limited to spinners and the deploying pulse dot.
+- No entrance animations on pages, cards or rows. No marquee, orb, shimmer or sheen on the dashboard.
 
 ### In use
 
 | Motion | Timing |
 |---|---|
-| `.animate-fade-in-up` (page content, headers) | 480ms |
-| GlassCard entrance | 250ms ease-out |
-| Button hover lift | 220ms |
-| Card hover lift | 220ms |
-| `.animate-dropdown-in` (landing mobile menu) | 180ms |
-| `.animate-row-in` (mock log lines) | 320ms |
-| Modal and drawer spring | damping 30, stiffness 320 |
-| `.animate-modal-shimmer` | 900ms after 200ms |
-| Primary button gradient | 2.2s loop, 1.2s on hover |
-| Page header sheen | 8s loop |
-| Orbs 1 / 2 / 3 | 18s / 23s / 28s |
-| `.animate-marquee` | 32s |
-| `.animate-sway` | 4s |
-| Meter and ring fill | 1.2s |
-| `.reveal` | 550ms |
-| Sidebar collapse | 300ms |
+| Button, input, tab, menu, card hover color change | 150ms ease |
+| `body` background and text color | 150ms |
+| Modal (desktop) fade and rise | 150ms ease-out |
+| Modal (mobile) sheet | spring, damping 32, stiffness 340 |
+| Modal scrim | 150ms |
+| Meter fill | 0.5s, `cubic-bezier(0.4, 0, 0.2, 1)` |
+| Ring fill | 0.6s, same curve |
+| Spinners (Button loading, Loader, inline) | continuous |
+| Deploying pulse dot (pills, Deployments tab, activity, step) | `animate-pulse`, continuous |
+| Landing marquee, sway, reveal | landing page only |
 
-### Defined in `index.css` but not used by any component
+### Defined in `index.css` but not used by the dashboard
 
-`animate-fade-in`, `animate-fade-in-up-1…4`, `animate-slide-in-left`, `animate-scale-in`, `animate-modal-in`, `animate-sheet-up`, `drawer-panel-*`, `drawer-backdrop-*`, `animate-shimmer`, `animate-blobsq-morph`, `animate-blueprint-pulse`, `animate-loader-orb-pulse`.
+Entrance keyframes (`fade-in`, `fade-in-up`, `scale-in`, `slide-in-left`, `modal-in`, `sheet-up`, `row-in`, `dropdown-in`), drawer keyframes and `orb-float`. Only the landing page uses some of these. Do not add them to dashboard pages.
 
 ---
 
@@ -709,7 +643,7 @@ Not found, server not found, couldn't load server, connection lost and crash scr
 |---|---|
 | Action in flight | button spinner, disabled |
 | Success | toast |
-| Action failure | toast or inline rose text near the form |
+| Action failure | toast, or inline red text near the form |
 | Field problem | inline error under the field |
 | Page loading | `Loader` with a specific label |
 | Nothing yet | `EmptyState` with the next action |
@@ -718,31 +652,32 @@ Not found, server not found, couldn't load server, connection lost and crash scr
 
 ### Callout boxes
 
-Rounded 2xl, small icon, short text:
+Small, `rounded-lg`, soft tint with a matching foreground and a short line of text.
 
 | Tone | Style | Use |
 |---|---|---|
-| Info | `bg-[var(--brand-soft)]` | tips, detection results |
-| Warning | amber 10% with amber border | attention needed |
-| Error | rose 10% with rose border | failures |
-| Success | teal 10% with teal border | completed or recovered |
+| Info | blue `-bg` / `-fg` | running work, tips |
+| Warning | amber `-bg` / `-fg` | attention needed |
+| Error | red `-bg` / `-fg` | failures |
+| Success | green `-bg` / `-fg` | completed or recovered |
+
+Accent-soft is used for selection and branch chips, not for callouts.
 
 ### Choice controls
 
 | Choice | Control |
 |---|---|
-| Few options with explanations | selectable cards (brand border and soft fill) |
-| Long list | SelectSheet or searchable list |
-| Short set of views | Tabs |
-| Quick values | pill chips |
-| On/off | Toggle |
+| Few options with explanations | choice cards (accent border and accent-soft fill when selected) |
+| Long list | `SelectSheet` or searchable list |
+| Short set of views | underline `Tabs` (sections) or segmented `Tabs` (toggles) |
+| On/off | `Toggle` |
 
 ### Live data refresh
 
 | Data | Interval |
 |---|---|
 | Active deployments | 3s |
-| Live log preview | 2.5s |
+| Live log preview (activity) | 2.5s |
 | System stats (shared poll) | 10s |
 | Ports | 10s |
 | Servers list | 15s |
@@ -769,8 +704,7 @@ Plain, direct and specific. Subtitles define terms ("An app is one GitHub repo d
 
 | Key | Holds |
 |---|---|
-| `deploy-maintainer-theme` | theme |
-| `dm_sidebar_collapsed` | sidebar state |
+| `deploy-maintainer-theme` | theme (`light` or `dark`) |
 | `dm:signed-in` | signed-in hint |
 | `mockApi` | development mock API (dev builds only) |
 
@@ -780,14 +714,13 @@ Plain, direct and specific. Subtitles define terms ("An app is one GitHub repo d
 
 | Breakpoint | Changes |
 |---|---|
-| below 640px | modals become bottom sheets, filters move into a modal, tables become cards, buttons stack |
-| `sm` 640px | multi-column forms, table layouts, row headers |
+| below 640px | wordmark and server status pill hidden in the header, modals become bottom sheets, filters move into a modal, tables become stacked cards, buttons and fields are at least 40px tall |
+| `sm` 640px | wordmark and status pill shown, two-column stat row, table layouts, multi-column forms |
 | below 768px | form controls forced to 16px to prevent iOS zoom |
-| `md` 768px | landing nav links, multi-column landing sections |
-| `lg` 1024px | sidebar replaces top bar and drawer, two-column grids |
-| `xl` 1280px | three-column app grid |
+| `lg` 1024px | four-column stat row, two-column card grids, log and step layout side by side |
+| `md` 768px | landing nav links and multi-column landing sections |
 
-Also: `min-h-dvh`, `viewport-fit=cover`, safe-area padding in modal footers, horizontal overflow hidden, long repo names and URLs wrap instead of clipping.
+Also: `min-h-dvh`, `viewport-fit=cover`, safe-area padding in modal footers, horizontal overflow hidden, long repo names and URLs truncate or wrap instead of clipping. The tab bar scrolls sideways on narrow screens.
 
 ---
 
@@ -795,22 +728,21 @@ Also: `min-h-dvh`, `viewport-fit=cover`, safe-area padding in modal footers, hor
 
 **In place**
 
-- Global `:focus-visible` outline in the brand ring color.
-- Switches, tabs, radios, checkboxes and the kebab menu carry ARIA roles and state.
-- Modals use `role="dialog"`, `aria-modal`, Escape to close.
-- Icon-only buttons mostly have `aria-label` or `title`.
-- Decorative orbs are non-interactive.
-- `prefers-reduced-motion` disables the looping CSS animations and the scroll reveal.
+- Global `:focus-visible` outline: 2px accent, 2px offset.
+- Tabs (`tablist`, `tab`, `aria-selected`), toggles (`switch`, `aria-checked`), menus (`menu`, `menuitem`), loaders (`status`) and modals (`dialog`, `aria-modal`) carry ARIA roles and state.
+- Modals: Escape to close, focus moves in, Tab cycles inside, focus returns on close, body scroll locked.
+- Invalid fields set `aria-invalid`. Password toggles set `aria-label` and `aria-pressed`.
+- Icon-only buttons have `aria-label`. Decorative icons are `aria-hidden` (including icon tiles).
 - Status is shown with text as well as color.
+- `prefers-reduced-motion` disables the listed CSS animations, the scroll reveal and all transitions (duration 0.01ms).
+- Button, field and select targets are at least 40px tall below 640px.
 
 **Gaps**
 
-- Modals set initial focus but do not trap it or restore it on close.
-- The mobile drawer has no dialog role and no Escape handling.
-- Reduced motion does not cover framer-motion, `animate-fade-in-up`, `animate-spin`, `animate-bounce` or `animate-pulse`.
-- Tabs and the kebab menu have no arrow key navigation.
-- Some controls are 32 to 40px, under the 44px target.
-- White text on the primary orange is roughly 3.6:1 in light (`#EA580C`) and 2.3:1 in dark (`#FB923C`). Both are below the 4.5:1 needed for normal-size text.
+- Framer-motion animations (modal entrance, meters, rings) are not covered by the reduced-motion CSS rule.
+- The mobile tab bar scrolls sideways but has no arrow-key navigation between tabs.
+- Desktop targets are 32–40px, under the 44px guideline.
+- Light primary buttons are white text on `#C2410C` (about 5.2:1). Dark primary buttons use near-black text on `#F97316`.
 
 ---
 
@@ -818,30 +750,25 @@ Also: `min-h-dvh`, `viewport-fit=cover`, safe-area padding in modal footers, hor
 
 | Item | Detail |
 |---|---|
-| `style.md` brand rule | Rules summary says primary is violet `#6D28D9` / `#8B5CF6`. The code is orange |
-| `style.md` ring and background | It lists indigo values for `--premium-ring` and the light background. The code uses orange `rgba(194,65,12,…)` |
-| Leftover violet | `.btn-primary-cta` drop shadow is `rgba(76,29,149,.28)`. Unused pulse keyframes are violet too |
-| `custom-scrollbar` | Used in many components but not defined. Scrollbars look right only because of the global rules |
-| Unused CSS | See section 12 |
-| Two green families | DaisyUI `success`, Tailwind `teal` and `emerald` are all used for "good" |
-| Two error families | `error` for danger buttons, Tailwind `rose` elsewhere |
-| Hardcoded orange | Sidebar active gradient, field focus ring and several gradients bypass `--brand` |
-| Hand-built buttons | Landing, ErrorBoundary and ConnectionLost apply `.btn-base` classes directly instead of `Button` |
-| Nested interactive | Several places wrap `Button` inside `Link`, which nests a button in an anchor |
+| Deploy line color | the Deployments tab and activity pulse use the blue info dot, the same as the pills |
+| Reduced motion and framer-motion | `Modal`, `Meter` and `Ring` run JS animations that the reduced-motion CSS does not stop. They should read `useReducedMotion` |
+| Unused keyframes | Entrance and drawer keyframes remain in `index.css` for the landing page. Unused on the dashboard |
+| Nested interactive | Several places wrap `Button` inside `Link`, which nests a button in an anchor (for example the Apps header actions) |
+| Focus ring token | `--focus-ring` is defined but no component reads it. Focus styles come from the global outline and `--accent-soft` |
 
 ---
 
 ## 17. Checklist for building a new screen
 
-1. Start with `PageHeader` (icon, eyebrow, title, one-sentence subtitle).
-2. Stack blocks with `space-y-6` and group content in `GlassCard`.
-3. Use `.surface-inset` for rows inside cards.
-4. One primary button per view area. Everything else is `ghost`. Use `danger` for destructive actions.
-5. Use `Input`, `SelectSheet`, `Toggle` and `Tabs` instead of native controls.
-6. Colors come from variables (`--brand`, `--text-*`, `--premium-border`). Check both themes.
-7. Show statuses with `StatusPill` and `statusTone()`.
-8. Handle loading (`Loader`), empty (`EmptyState`), error with retry, and success (toast).
-9. Confirm destructive actions with `ConfirmDialog`, with typed confirmation for irreversible ones.
-10. Design mobile first: tables become cards, targets are 44px or more.
-11. Add any new looping animation to the reduced-motion block.
+1. Start with `PageHeader`: title, optional eyebrow, one-sentence subtitle that defines the page's terms.
+2. Stack blocks with `space-y-6`. Group content in `card` (or `GlassCard`). Use `card-subtle` for inset panels.
+3. One `primary` button per view area. Everything else is `ghost`. Use `danger` for destructive actions.
+4. Use `Input`, `Textarea`, `SelectSheet`, `Toggle` and `Tabs` instead of native controls.
+5. Colors come from tokens (`text-fg`, `bg-surface`, `border-border`, `bg-accent-soft`, and so on). Check both themes.
+6. Show statuses with `StatusPill` and `statusTone()`. Running is blue. Success, warning and danger map to green, amber and red.
+7. Handle loading (`Loader`), empty (`EmptyState`), error with retry, and success (toast).
+8. Confirm destructive actions with `ConfirmDialog`, with typed confirmation for irreversible ones.
+9. Design mobile first: tables become stacked cards, targets are at least 40px.
+10. No gradients, glows, orbs or card shadows. Only floating layers get `--shadow-overlay`.
+11. Any new looping CSS animation goes in the reduced-motion block. Framer-motion must check `useReducedMotion`.
 12. Verify with `npm run build` and code review.
