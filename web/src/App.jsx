@@ -29,9 +29,7 @@ const ServerSettings = lazyWithReload(() => import('./pages/ServerSettings.jsx')
 
 function PageFallback() {
   return (
-    <div className="flex min-h-[50vh] items-center justify-center">
-      <Loader />
-    </div>
+    <Loader size="lg" label="Loading…" className="min-h-[50vh]" />
   );
 }
 

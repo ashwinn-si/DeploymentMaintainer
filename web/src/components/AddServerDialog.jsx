@@ -279,7 +279,7 @@ export function AddServerDialog({ open, onClose, mode = 'add', server = null, on
       {step === 3 ? (
         <div className="space-y-3">
           {verifying ? (
-            <Loader label={`Contacting ${rotate ? server?.url : trimmedUrl}`} />
+            <Loader size="sm" label={`Contacting ${rotate ? server?.url : trimmedUrl}`} />
           ) : success ? (
             <p className="flex items-center gap-2 text-sm text-[var(--success-fg)]">
               <CheckCircle2 className="h-4 w-4" />

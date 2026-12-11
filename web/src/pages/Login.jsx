@@ -38,7 +38,7 @@ export function Login() {
     <div className="flex min-h-dvh flex-col items-center justify-center bg-[var(--bg)] px-4 py-10">
       <div className="card w-full max-w-[400px] rounded-lg p-8">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
-          <Logo className="h-10 w-10" />
+          <Logo decorative className="h-10 w-10" />
           <h1 className="text-xl font-semibold tracking-tight text-[var(--text)]">Deploy Maintainer</h1>
           <p className="text-sm text-[var(--text-muted)]">Sign in to manage your apps</p>
         </div>

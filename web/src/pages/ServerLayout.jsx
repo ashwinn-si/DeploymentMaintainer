@@ -106,7 +106,7 @@ export function ServerLayout() {
   if (!current.server) {
     return (
       <Centered>
-        <Loader />
+        <Loader fullscreen />
       </Centered>
     );
   }

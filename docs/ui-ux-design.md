@@ -329,7 +329,7 @@ Thin in both themes. Global bars are 8px with a pill thumb in the strong border 
 
 | Element | Behaviour |
 |---|---|
-| Logo mark and wordmark | 24px accent square and "Deploy Maintainer" (wordmark hidden below 640px). Links to `/dashboard` |
+| Logo mark and wordmark | `Logo` SVG mark (28px) and "Deploy Maintainer" (wordmark hidden below 640px). Links to `/dashboard` |
 | `/` separator | muted, shown only inside a server |
 | Server switcher | ghost-style button with the server name and a chevron. Opens an overlay list with status dots, a check on the current server and "All servers" |
 | Server status pill | `StatusPill` for the current server (hidden below 640px). Shows `unauthorized` as "secret rejected" in warning |
@@ -434,7 +434,7 @@ Dashed border card, centered: small neutral icon tile, title, one-line descripti
 
 ### Loader
 
-A 20px spinner (accent top border) with a 13px muted label. `role="status"`.
+The animated `Logo` mark (bars pulse) over a sweeping 2px accent line, with a 13px muted label. `role="status"`. Sizes `sm|md|lg`, `fullscreen` option. Lists and pages use `Skeleton`/`SkeletonRows` on first load; `Spinner` is the inline ring. See `style.md` section 9.7.
 
 ### Meter, Ring and Sparkline
 
@@ -450,7 +450,7 @@ A 20px spinner (accent top border) with a 13px muted label. `role="status"`.
 ### Reveal and Logo
 
 - **Reveal:** scroll reveal on the landing page. Fades and rises 28px over 550ms when visible. Turns off under reduced motion.
-- **Logo:** `/logo.png`, `object-contain`, not draggable. The header uses the accent square instead.
+- **Logo:** inline SVG (`ui/Logo.jsx`), flat accent tile with up-chevron and two server bars. Also served as `/favicon.svg`; PNGs are rendered from the same mark.
 
 ### Toasts
 

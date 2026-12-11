@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BarChart3, AlertTriangle } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader.jsx';
 import { EmptyState } from '../components/ui/EmptyState.jsx';
-import { Loader } from '../components/ui/Loader.jsx';
+import { Skeleton } from '../components/ui/Skeleton.jsx';
 import { Button } from '../components/ui/Button.jsx';
 import { useServer } from '../context/ServerContext.jsx';
 import { AnalyticsControls } from '../components/analytics/AnalyticsControls.jsx';
@@ -88,7 +88,20 @@ export function Analytics() {
 
   let body;
   if (!data && loading) {
-    body = <Loader />;
+    body = (
+      <div role="status" aria-label="Loading analytics" className="space-y-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-[88px] rounded-lg" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-[280px] rounded-lg" />
+          ))}
+        </div>
+      </div>
+    );
   } else if (!data) {
     body = (
       <EmptyState

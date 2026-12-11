@@ -5,7 +5,7 @@ The design system for the Deployment Maintainer dashboard: a **flat, monochrome 
 Source of truth:
 
 - [`web/src/index.css`](web/src/index.css): tokens for both themes, the `@theme` mapping, component classes, keyframes.
-- [`web/src/components/ui/`](web/src/components/ui/): primitives (Button, Input, Textarea, SelectSheet, Toggle, Tabs, Modal, ConfirmDialog, GlassCard, PageHeader, StatusPill, Meter, Ring, Sparkline, IconTile, StatCard, EmptyState, Loader).
+- [`web/src/components/ui/`](web/src/components/ui/): primitives (Button, Input, Textarea, SelectSheet, Toggle, Tabs, Modal, ConfirmDialog, GlassCard, PageHeader, StatusPill, Meter, Ring, Sparkline, IconTile, StatCard, EmptyState, Logo, Spinner, Loader, Skeleton).
 - [`web/src/components/layout/`](web/src/components/layout/): `AppShell`, `Header` (top header and tab bar), `ServerSwitcher`, `AccountMenu`, `Menu`.
 - [`web/src/main.jsx`](web/src/main.jsx): toaster styling.
 
@@ -18,7 +18,7 @@ Layout and page-by-page detail lives in [`docs/ui-ux-design.md`](docs/ui-ux-desi
 1. **Neutral base.** Backgrounds, surfaces, text and borders are grays. Color appears only for the brand accent (actions, selection, focus), status, and the three metrics.
 2. **Flat.** No gradients, glows, orbs, blur or resting card shadows. Only floating layers (menus, modals, toasts) get a shadow.
 3. **Small radii.** 6px controls, 8px cards and tables, 12px modals, fully round pills.
-4. **Calm motion.** 150ms color, border and background transitions. No entrance animations on page content, cards or rows. Spinners and the deploying pulse are the only loops.
+4. **Calm motion.** 150ms color, border and background transitions. No entrance animations on page content, cards or rows. Spinners, loaders, skeleton pulse and the deploying pulse are the only loops; all stop or slow under `prefers-reduced-motion`.
 
 ---
 
@@ -176,7 +176,7 @@ There is no sidebar and no mobile drawer.
 
 **Row 1** (`h-14`, 56px, `px-4 sm:px-6`):
 
-- Logo mark: a 24px accent square with `rounded-md`, followed by the wordmark "Deploy Maintainer" (hidden below 640px). Links to `/dashboard`.
+- Logo mark: the `Logo` SVG at 28px (`h-7 w-7`, decorative), followed by the wordmark "Deploy Maintainer" (hidden below 640px). Links to `/dashboard`.
 - Inside a server: a muted `/` separator, the `ServerSwitcher`, and the server status `StatusPill` (hidden below 640px).
 - Right side: the `AccountMenu` avatar.
 
@@ -233,7 +233,7 @@ All buttons go through [`Button`](web/src/components/ui/Button.jsx). Do not styl
 
 - `variant` defaults to `primary`. Unknown values fall back to `primary`.
 - `size` defaults to `md`.
-- `loading` shows a `Loader2` spinner before the children and disables the button.
+- `loading` shows a `Spinner` before the children and disables the button.
 - `disabled` and `loading` both set the disabled state (50% opacity, no pointer events).
 - Rest props, including `type`, `onClick` and `ref` (`forwardRef`), are spread onto the `<button>`.
 
@@ -410,11 +410,20 @@ Bare SVG polyline, 1.75px stroke, round caps. Default color `var(--metric-cpu)`.
 
 ```jsx
 <EmptyState icon title description action />
-<Loader label="Loading…" />
+<Logo className="h-6 w-6" decorative withWordmark animated />
+<Spinner size="sm|md|lg" className label />
+<Loader label="Loading…" size="sm|md|lg" fullscreen className />
+<Skeleton className="h-4 w-1/3" />
+<SkeletonText lines={3} />
+<SkeletonRows rows={5} className />
 ```
 
 - `EmptyState`: `rounded-lg border border-dashed border-border-strong bg-surface`, centered, `py-12`. Icon sits in a 36px `bg-neutral-bg` tile. Title is 14px / 600. Description is 13px muted.
-- `Loader`: `role="status"`, a 20px spinner (`border-2 border-border border-t-accent`, spinning), and a 13px muted label. No halos, no bouncing dots.
+- `Logo`: inline SVG, a 32-unit `rounded` tile filled `var(--accent)` with an up-chevron over two server bars in `var(--accent-contrast)`. Flat, no gradients; legible at 16px. Default `h-6 w-6`. It has `role="img"` and `aria-label="Deploy Maintainer"`; pass `decorative` to use `aria-hidden` when text sits next to it. `withWordmark` adds the 14px semibold "Deploy Maintainer" text. `animated` tags the bars with `dm-bar` for the Loader. The same mark ships as `web/public/favicon.svg` (fixed `#C2410C` tile, white mark), with `favicon.png` (64), `apple-touch-icon.png` (180, opaque) and `logo.png` (512) rendered from it.
+- `Spinner`: inline SVG ring (20% track plus a rotating arc, `currentColor`), sizes `sm` 14px, `md` 16px (default), `lg` 20px. `aria-hidden` unless `label` is given (then `role="status"`). Used by `Button` `loading`, `StepTimeline`, the NewApp detection banner and the About mock.
+- `Loader`: branded loader. `role="status"`, `aria-live="polite"`. The animated `Logo` (the two bars pulse in sequence) over a 2px accent line that sweeps across a `--border` track, then a 13px muted label. Sizes: `sm` (32px mark, `py-8`, for modals and sections), `md` (48px, `min-h-[40vh]`), `lg` (64px). `fullscreen` centers in `min-h-dvh`. Used for app boot (`RequireAuth`), the lazy-route `Suspense` fallback, `ServerLayout` while the server loads, and sections that load after a user action (commit history, occupied ports, folder list, runtime logs, "contacting server").
+- `Skeleton`: `bg` block with `dm-skeleton` (flat `--neutral-bg` with a gentle opacity pulse) and `rounded-md`; size it with `className`. `SkeletonText` renders `lines` text bars (last is 2/3 width). `SkeletonRows` renders `rows` list rows (avatar, two lines, trailing chip) with `--divider` separators and `role="status"`; place it inside the real `card` so borders and radii match. Pages show skeletons only on first load with no data (Apps, Deployments, Ports, Servers, Resources, Analytics, App detail, Deployment detail, Server settings, Recent activity, server health card, repo picker); empty and error states are unchanged.
+- Reduced motion: `.dm-bar`, `.dm-skeleton` and the `.dm-sweep` line stop (the line shows as a static 35% bar), and `.dm-spinner` slows to 2.4s per turn.
 - `DiskBanner`: `rounded-lg bg-danger-bg px-4 py-3` for disk above 90%.
 - Inline notices use the same pattern: a soft semantic `-bg` fill with `-fg` text. Callouts are `rounded-lg`.
 
@@ -504,7 +513,7 @@ The app root is wrapped in `<MotionConfig reducedMotion="user">`, and `Modal`, `
 
 Loops (the only ones allowed on the dashboard):
 
-- `animate-spin` on `Loader`, `Button` (`loading`), and inline spinners.
+- `dm-spinner` (Spinner), `dm-bar` and `dm-sweep` (Loader), and `dm-skeleton` (Skeleton pulse), defined in `index.css`.
 - `animate-pulse` on the deploying dot: StatusPill with `pulse`, the Deployments tab dot, and the live-deploy dot in ActivityPanel and StepTimeline.
 
 Not allowed on the dashboard: entrance animations on pages, cards or rows, stagger, parallax, marquees, orbs, shimmer or sheen.
@@ -532,7 +541,7 @@ Thin everywhere, in both themes:
 - **Contrast:** body text `--text` and secondary `--text-secondary` on surfaces. Muted text `#666666` on white (light) and `#A1A1A1` on `#111111` (dark), both above 4.5:1 on their surfaces. Status text uses the `-fg` token on its `-bg` token.
 - **Color is never the only signal:** status always has a label, and an error always has text.
 - **Touch targets:** at least 40px tall below 640px (`Button`, `Input`, `SelectSheet`). Desktop targets are 32–40px.
-- **Roles and state:** `Tabs` use `tablist`/`tab`/`aria-selected`. `Toggle` uses `switch`/`aria-checked`. `Modal` uses `dialog`/`aria-modal`. Menus use `menu`/`menuitem`. `Loader` uses `role="status"`. Invalid fields set `aria-invalid`. Icon-only buttons have `aria-label`.
+- **Roles and state:** `Tabs` use `tablist`/`tab`/`aria-selected`. `Toggle` uses `switch`/`aria-checked`. `Modal` uses `dialog`/`aria-modal`. Menus use `menu`/`menuitem`. `Loader` and `SkeletonRows` use `role="status"`; `Logo` is `role="img"` unless `decorative`. Invalid fields set `aria-invalid`. Icon-only buttons have `aria-label`.
 - **Modals:** focus is moved in, kept in (Tab cycles), returned on close, and Escape closes.
 - **Motion:** see section 13 for the reduced-motion rules.
 

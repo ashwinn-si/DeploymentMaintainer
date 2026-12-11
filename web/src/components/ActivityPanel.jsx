@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Rocket } from 'lucide-react';
 import { statusTone } from './ui/StatusPill.jsx';
 import { EmptyState } from './ui/EmptyState.jsx';
+import { SkeletonRows } from './ui/Skeleton.jsx';
 import { useServer } from '../context/ServerContext.jsx';
 import { formatRelativeTime } from '../lib/format.js';
 
@@ -94,6 +95,7 @@ function FinishedRow({ deployment }) {
 export function ActivityPanel({ active = [] }) {
   const { api } = useServer();
   const [finished, setFinished] = useState([]);
+  const [loaded, setLoaded] = useState(false);
   const activeCountRef = useRef(active.length);
 
   useEffect(() => {
@@ -106,6 +108,8 @@ export function ActivityPanel({ active = [] }) {
         }
       } catch {
         // leave previous list on error
+      } finally {
+        if (!cancelled) setLoaded(true);
       }
     }
     if (active.length !== activeCountRef.current || finished.length === 0) {
@@ -142,6 +146,8 @@ export function ActivityPanel({ active = [] }) {
 
       {finished.length > 0 ? (
         <div>{finished.map((d) => <FinishedRow key={d.id} deployment={d} />)}</div>
+      ) : active.length === 0 && !loaded ? (
+        <SkeletonRows rows={3} />
       ) : active.length === 0 ? (
         <EmptyState icon={Rocket} title="No activity yet" description="Deployments will show up here as they happen." />
       ) : null}

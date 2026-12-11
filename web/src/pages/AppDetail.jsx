@@ -9,6 +9,7 @@ import { Tabs } from '../components/ui/Tabs.jsx';
 import { Toggle } from '../components/ui/Toggle.jsx';
 import { StatusPill, statusTone } from '../components/ui/StatusPill.jsx';
 import { Loader } from '../components/ui/Loader.jsx';
+import { Skeleton, SkeletonRows } from '../components/ui/Skeleton.jsx';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog.jsx';
 import { EnvEditor } from '../components/EnvEditor.jsx';
 import { StepsEditor } from '../components/StepsEditor.jsx';
@@ -332,7 +333,23 @@ export function AppDetail() {
   }
 
   if (!app) {
-    return <Loader label="Loading app…" />;
+    return (
+      <div role="status" aria-label="Loading app" className="space-y-6">
+        <div className="space-y-3">
+          <Skeleton className="h-3 w-16" />
+          <Skeleton className="h-7 w-1/3" />
+          <Skeleton className="h-3 w-1/2" />
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-[88px] rounded-lg" />
+          ))}
+        </div>
+        <div className="card overflow-hidden rounded-lg">
+          <SkeletonRows rows={4} />
+        </div>
+      </div>
+    );
   }
 
   const { tone, pulse } = statusTone(app.status);
@@ -437,9 +454,11 @@ export function AppDetail() {
                 Refresh
               </Button>
             </div>
+            {logsLoading && !runtimeLogs.out && !runtimeLogs.err ? <Loader size="sm" label="Loading logs…" /> : (
             <pre className={`custom-scrollbar max-h-[60vh] overflow-y-auto whitespace-pre-wrap break-all rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-3 font-mono text-[12px] leading-relaxed ${logStream === 'err' ? 'text-[var(--danger-fg)]' : 'text-[var(--text-secondary)]'}`}>
               {newestFirst(runtimeLogs[logStream]) || (logStream === 'err' ? 'No errors logged.' : 'No output yet.')}
             </pre>
+            )}
             <LogExport appId={id} appName={app.name} />
           </div>
         ) : null}

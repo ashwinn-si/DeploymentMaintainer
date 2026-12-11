@@ -692,6 +692,38 @@ input:-webkit-autofill:focus {
   color: var(--accent);
 }
 
+/* ---------------------------------- Loaders ---------------------------------- */
+
+@keyframes dm-spin { to { transform: rotate(360deg); } }
+@keyframes dm-bar-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+@keyframes dm-sweep { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+@keyframes dm-skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+.dm-spinner { animation: dm-spin 0.8s linear infinite; }
+.dm-bar { animation: dm-bar-pulse 1.2s ease-in-out infinite; }
+.dm-bar-2 { animation-delay: 0.3s; }
+.dm-sweep {
+  position: relative;
+  display: block;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--border);
+}
+.dm-sweep::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  border-radius: 9999px;
+  background: var(--accent);
+  animation: dm-sweep 1.3s ease-in-out infinite;
+}
+.dm-skeleton {
+  background: var(--neutral-bg);
+  animation: dm-skeleton-pulse 1.6s ease-in-out infinite;
+}
+
 /* ---------------------------------- Accessibility ---------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -713,8 +745,18 @@ input:-webkit-autofill:focus {
   .animate-modal-in,
   .animate-sheet-up,
   .animate-pulse,
-  .animate-bounce {
+  .animate-bounce,
+  .dm-bar,
+  .dm-skeleton,
+  .dm-sweep::after {
     animation: none !important;
+  }
+  .dm-sweep::after {
+    width: 100%;
+    opacity: 0.35;
+  }
+  .dm-spinner {
+    animation-duration: 2.4s !important;
   }
   .reveal {
     opacity: 1;

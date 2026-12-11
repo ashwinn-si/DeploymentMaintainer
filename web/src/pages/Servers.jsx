@@ -9,7 +9,7 @@ import { Button } from '../components/ui/Button.jsx';
 import { Input } from '../components/ui/Input.jsx';
 import { Modal } from '../components/ui/Modal.jsx';
 import { Meter } from '../components/ui/Meter.jsx';
-import { Loader } from '../components/ui/Loader.jsx';
+import { Skeleton, SkeletonText } from '../components/ui/Skeleton.jsx';
 import { StatusPill } from '../components/ui/StatusPill.jsx';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog.jsx';
 import { AddServerDialog } from '../components/AddServerDialog.jsx';
@@ -335,7 +335,21 @@ export function Servers() {
             action={<Button onClick={refresh}>Retry</Button>}
           />
         ) : (
-          <Loader label="Loading servers…" />
+          <div role="status" aria-label="Loading servers" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {[0, 1].map((i) => (
+              <div key={i} className="card space-y-4 rounded-lg p-5">
+                <div className="flex items-center gap-3">
+                  <Skeleton className="h-9 w-9" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-3.5 w-1/3" />
+                    <Skeleton className="h-3 w-1/2" />
+                  </div>
+                  <Skeleton className="h-5 w-16 rounded-full" />
+                </div>
+                <SkeletonText lines={2} />
+              </div>
+            ))}
+          </div>
         )
       ) : servers.length === 0 ? (
         <EmptyState

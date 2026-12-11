@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Search, RefreshCw, Lock, Github } from 'lucide-react';
 import { Input } from './ui/Input.jsx';
+import { SkeletonRows } from './ui/Skeleton.jsx';
 import { Button } from './ui/Button.jsx';
 import { ApiError } from '../api.js';
 import { useServer } from '../context/ServerContext.jsx';
@@ -53,6 +54,7 @@ export function RepoPicker({ value, onChange }) {
 
       <div className="custom-scrollbar max-h-80 space-y-2 overflow-y-auto">
         {!error && !loading && repos.length === 0 ? <p className="text-sm text-[var(--text-muted)]">No repositories found.</p> : null}
+        {loading && repos.length === 0 && !error ? <SkeletonRows rows={4} className="overflow-hidden rounded-lg border border-[var(--border)]" /> : null}
         {repos.map((repo) => (
           <button
             key={repo.fullName}

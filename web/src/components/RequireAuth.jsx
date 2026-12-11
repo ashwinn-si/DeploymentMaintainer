@@ -11,9 +11,7 @@ export function RequireAuth({ children }) {
 
   if (loading) {
     return (
-      <div className="flex min-h-dvh items-center justify-center">
-        <Loader />
-      </div>
+      <Loader fullscreen />
     );
   }
 

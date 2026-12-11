@@ -6,6 +6,7 @@ import { PageHeader } from '../components/ui/PageHeader.jsx';
 import { EmptyState } from '../components/ui/EmptyState.jsx';
 import { Button } from '../components/ui/Button.jsx';
 import { IconTile } from '../components/ui/IconTile.jsx';
+import { SkeletonRows } from '../components/ui/Skeleton.jsx';
 import { StatCard } from '../components/ui/StatCard.jsx';
 import { StatusPill, statusTone } from '../components/ui/StatusPill.jsx';
 import { ActivityPanel } from '../components/ActivityPanel.jsx';
@@ -181,6 +182,7 @@ export function Apps() {
                 <span>Last deploy</span>
                 <span />
               </div>
+              {loading ? <SkeletonRows rows={5} className="min-w-[660px]" /> : null}
               {apps.map((app, i) => (
                 <AppRow key={app.id} app={app} index={i} onDeploy={handleDeploy} />
               ))}

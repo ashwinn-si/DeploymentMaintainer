@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Logo } from '../ui/Logo.jsx';
-import { Rocket, CheckCircle2, Undo2, Loader2 } from 'lucide-react';
+import { Rocket, CheckCircle2, Undo2 } from 'lucide-react';
+import { Spinner } from '../ui/Spinner.jsx';
 import { StatusPill } from '../ui/StatusPill.jsx';
 import { IconTile } from '../ui/IconTile.jsx';
 import { DEPLOY_LOG, LOG_TONE, LOG_PREFIX } from './logScript.js';
@@ -57,7 +58,7 @@ export function HeroMock() {
       <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-overlay)]">
         <div className="border-b border-[var(--border)] bg-[var(--surface)]">
           <div className="flex items-center gap-2 px-3 py-2.5">
-            <Logo className="h-5 w-auto" />
+            <Logo decorative className="h-5 w-5" />
             <span className="hidden text-[11px] font-semibold sm:inline">Deploy Maintainer</span>
             <span className="text-[var(--border-strong)]">/</span>
             <span className="text-[11px] font-medium">prod-ec2</span>
@@ -110,7 +111,7 @@ export function HeroMock() {
                       disabled={running}
                       className="flex h-7 items-center justify-center gap-1 rounded-md bg-[var(--accent)] px-2 text-[10px] font-medium text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)] disabled:opacity-70"
                     >
-                      {running ? <Loader2 className="h-3 w-3 animate-spin" /> : <Rocket className="h-3 w-3" />}
+                      {running ? <Spinner size="sm" /> : <Rocket className="h-3 w-3" />}
                       {running ? 'Deploying' : 'Deploy'}
                     </button>
                   ) : (

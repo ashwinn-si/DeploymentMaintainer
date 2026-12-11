@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plug } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader.jsx';
+import { SkeletonRows } from '../components/ui/Skeleton.jsx';
 import { EmptyState } from '../components/ui/EmptyState.jsx';
 import { StatusPill } from '../components/ui/StatusPill.jsx';
 import { useServer } from '../context/ServerContext.jsx';
@@ -158,30 +159,34 @@ export function Ports() {
             <span>Last deploy</span>
           </div>
 
-          <div className="space-y-3 p-3 sm:space-y-0 sm:p-0">
-            <div className="rounded-lg bg-accent-soft p-4 sm:rounded-none sm:border-0 sm:border-b sm:border-divider sm:bg-transparent sm:px-5 sm:py-4">
-              <div className={`grid grid-cols-[auto_1fr] items-start gap-4 ${COLS} sm:items-start`}>
-                <span className="font-mono text-sm font-semibold text-accent">{data?.dashboard?.port ?? '—'}</span>
-                <div>
-                  <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-fg">
-                    Deploy Maintainer
-                    <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[11px] font-medium text-accent">this dashboard</span>
-                  </p>
-                  <p className="text-xs text-muted-fg sm:hidden">Served at /</p>
+          {loading && !data ? (
+            <SkeletonRows rows={5} />
+          ) : (
+            <div className="space-y-3 p-3 sm:space-y-0 sm:p-0">
+              <div className="rounded-lg bg-accent-soft p-4 sm:rounded-none sm:border-0 sm:border-b sm:border-divider sm:bg-transparent sm:px-5 sm:py-4">
+                <div className={`grid grid-cols-[auto_1fr] items-start gap-4 ${COLS} sm:items-start`}>
+                  <span className="font-mono text-sm font-semibold text-accent">{data?.dashboard?.port ?? '—'}</span>
+                  <div>
+                    <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-fg">
+                      Deploy Maintainer
+                      <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[11px] font-medium text-accent">this dashboard</span>
+                    </p>
+                    <p className="text-xs text-muted-fg sm:hidden">Served at /</p>
+                  </div>
+                  <span className="hidden font-mono text-xs text-fg-secondary sm:inline sm:pt-0.5">/</span>
+                  <span className="hidden text-xs text-muted-fg sm:inline">Running (you are here)</span>
+                  <span className="hidden sm:inline" />
                 </div>
-                <span className="hidden font-mono text-xs text-fg-secondary sm:inline sm:pt-0.5">/</span>
-                <span className="hidden text-xs text-muted-fg sm:inline">Running (you are here)</span>
-                <span className="hidden sm:inline" />
               </div>
-            </div>
 
-            {rows.map((row) => (
-              <div key={row.appId}>
-                <DesktopRow row={row} />
-                <MobileCard row={row} />
-              </div>
-            ))}
-          </div>
+              {rows.map((row) => (
+                <div key={row.appId}>
+                  <DesktopRow row={row} />
+                  <MobileCard row={row} />
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

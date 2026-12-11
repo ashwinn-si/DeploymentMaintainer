@@ -1,4 +1,5 @@
-import { Check, X, Minus, Loader2 } from 'lucide-react';
+import { Check, X, Minus } from 'lucide-react';
+import { Spinner } from './ui/Spinner.jsx';
 
 const DOT_CLASS = {
   pending: 'bg-[var(--neutral-bg)] text-[var(--neutral-fg)]',
@@ -39,7 +40,7 @@ export function StepTimeline({ steps = [], activeStepId = 'all', onSelect, class
                 ].join(' ')}
               >
                 {step.status === 'running' ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Spinner />
                 ) : Icon ? (
                   <Icon className="h-4 w-4" />
                 ) : (

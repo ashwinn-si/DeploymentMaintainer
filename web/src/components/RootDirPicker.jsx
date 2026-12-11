@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, ChevronRight, Folder, Loader2 } from 'lucide-react';
+import { AlertCircle, ChevronRight, Folder } from 'lucide-react';
 import { Modal } from './ui/Modal.jsx';
 import { Button } from './ui/Button.jsx';
+import { Loader } from './ui/Loader.jsx';
 import { ApiError } from '../api.js';
 import { useServer } from '../context/ServerContext.jsx';
 
@@ -131,10 +132,7 @@ export function RootDirModal({ open, onClose, repoFullName, branch, value, onSel
       </nav>
 
       {loading ? (
-        <div className="flex items-center justify-center gap-2 py-8 text-sm text-[var(--text-muted)]">
-          <Loader2 className="h-4 w-4 animate-spin text-[var(--accent)]" />
-          Loading folders…
-        </div>
+        <Loader size="sm" label="Loading folders…" />
       ) : error ? (
         <div className="flex items-start gap-2 rounded-md border border-[var(--danger-fg)]/30 bg-[var(--danger-bg)] p-3 text-sm text-[var(--danger-fg)]">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />

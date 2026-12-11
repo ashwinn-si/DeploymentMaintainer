@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Spinner } from './Spinner.jsx';
 
 const SIZES = {
   sm: 'min-h-8 px-3 text-[13px] max-sm:min-h-10',
@@ -32,7 +32,7 @@ export const Button = forwardRef(function Button(
 
   return (
     <button ref={ref} className={classes} disabled={disabled || loading} {...rest}>
-      {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+      {loading ? <Spinner /> : null}
       {children}
     </button>
   );

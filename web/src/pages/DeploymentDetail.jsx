@@ -7,7 +7,7 @@ import { GlassCard } from '../components/ui/GlassCard.jsx';
 import { Button } from '../components/ui/Button.jsx';
 import { StatusPill, statusTone } from '../components/ui/StatusPill.jsx';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog.jsx';
-import { Loader } from '../components/ui/Loader.jsx';
+import { Skeleton, SkeletonRows } from '../components/ui/Skeleton.jsx';
 import { StepTimeline } from '../components/StepTimeline.jsx';
 import { LogViewer } from '../components/LogViewer.jsx';
 import { useDeploymentStream } from '../hooks/useDeploymentStream.js';
@@ -46,7 +46,23 @@ export function DeploymentDetail() {
   }
 
   if (!deployment) {
-    return <Loader label="Loading deployment…" />;
+    return (
+      <div role="status" aria-label="Loading deployment" className="space-y-6">
+        <div className="space-y-3">
+          <Skeleton className="h-3 w-16" />
+          <Skeleton className="h-7 w-1/3" />
+          <Skeleton className="h-3 w-1/2" />
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-[88px] rounded-lg" />
+          ))}
+        </div>
+        <div className="card overflow-hidden rounded-lg">
+          <SkeletonRows rows={4} />
+        </div>
+      </div>
+    );
   }
 
   const { tone, pulse } = statusTone(status ?? deployment.status);

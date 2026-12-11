@@ -56,7 +56,7 @@ export function OccupiedPortsModal({ open, onClose, onSelectPort, currentPort })
         </p>
 
         {loading ? (
-          <Loader label="Loading occupied ports…" />
+          <Loader size="sm" label="Loading occupied ports…" />
         ) : error ? (
           <div className="flex items-center gap-2 rounded-md bg-[var(--danger-bg)] p-3 text-sm text-[var(--danger-fg)] border border-[var(--danger-fg)]/30">
             <AlertCircle className="h-4 w-4 shrink-0" />

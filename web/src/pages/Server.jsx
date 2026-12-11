@@ -5,6 +5,7 @@ import { PageHeader } from '../components/ui/PageHeader.jsx';
 import { EmptyState } from '../components/ui/EmptyState.jsx';
 import { Ring, Meter } from '../components/ui/Meter.jsx';
 import { Sparkline } from '../components/ui/Sparkline.jsx';
+import { Skeleton, SkeletonRows } from '../components/ui/Skeleton.jsx';
 import { StatusPill } from '../components/ui/StatusPill.jsx';
 import { useServer } from '../context/ServerContext.jsx';
 import { useSystemStats } from '../hooks/useSystemStats.js';
@@ -83,7 +84,7 @@ function AppMobileCard({ app }) {
 
 export function Server() {
   const { server } = useServer();
-  const { system } = useSystemStats(server.id);
+  const { system, error } = useSystemStats(server.id);
   const [sortKey, setSortKey] = useState('memory');
   const [sortDir, setSortDir] = useState('desc');
 
@@ -107,7 +108,23 @@ export function Server() {
         How much CPU, memory and disk the server and each app is using.
       </PageHeader>
 
-      {!system ? (
+      {!system && !error ? (
+        <div role="status" aria-label="Loading server stats" className="space-y-6">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {Array.from({ length: 6 }, (_, i) => (
+              <Skeleton key={i} className="h-[58px] rounded-lg" />
+            ))}
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {Array.from({ length: 3 }, (_, i) => (
+              <Skeleton key={i} className="h-[260px] rounded-lg" />
+            ))}
+          </div>
+          <div className="card overflow-hidden rounded-lg">
+            <SkeletonRows rows={4} />
+          </div>
+        </div>
+      ) : !system ? (
         <EmptyState icon={ServerIcon} title="Server stats unavailable" description="Couldn't reach /system. Try refreshing the page." />
       ) : (
         <>

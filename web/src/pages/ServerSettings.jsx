@@ -6,6 +6,7 @@ import { PageHeader } from '../components/ui/PageHeader.jsx';
 import { IconTile } from '../components/ui/IconTile.jsx';
 import { Input } from '../components/ui/Input.jsx';
 import { Button } from '../components/ui/Button.jsx';
+import { Skeleton, SkeletonText } from '../components/ui/Skeleton.jsx';
 import { Toggle } from '../components/ui/Toggle.jsx';
 import { StatusPill } from '../components/ui/StatusPill.jsx';
 import { ApiError } from '../api.js';
@@ -44,7 +45,13 @@ function GithubInfoCard() {
       {error ? (
         <p className="text-sm text-[var(--danger-fg)]">{error}</p>
       ) : !info ? (
-        <p className="text-sm text-[var(--text-muted)]">Loading…</p>
+        <div role="status" aria-label="Loading server info" className="space-y-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Skeleton className="h-9" />
+            <Skeleton className="h-9" />
+          </div>
+          <SkeletonText lines={2} />
+        </div>
       ) : (
         <div className="space-y-4">
           {info.github?.error ? (

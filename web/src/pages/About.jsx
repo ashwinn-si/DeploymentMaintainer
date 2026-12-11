@@ -141,7 +141,7 @@ function Navbar() {
     <header className={`fixed inset-x-0 top-0 z-40 border-b ui-transition ${scrolled || open ? 'border-[var(--border)] bg-[var(--surface)]' : 'border-transparent bg-transparent'}`}>
       <nav className="container mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <a href="#top" className="flex items-center gap-2 text-base">
-          <Logo className="h-8 w-auto" />
+          <Logo decorative className="h-8 w-8" />
           <span className="font-semibold">Deploy Maintainer</span>
         </a>
         <div className="hidden items-center gap-6 md:flex">
@@ -549,7 +549,7 @@ function Footer() {
         <div className="grid gap-10 md:grid-cols-4">
           <div className="md:col-span-2">
             <div className="flex items-center gap-2 text-base text-white">
-              <Logo className="h-8 w-auto" />
+              <Logo decorative className="h-8 w-8" />
               <span className="font-semibold">Deploy Maintainer</span>
             </div>
             <p className="mt-3 max-w-sm text-sm text-white/60">A self-hosted deployment dashboard for your own EC2 instances.</p>

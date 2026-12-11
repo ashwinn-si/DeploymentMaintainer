@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { PlusCircle, Plug, Server, FileCode2, Package, Sparkles, AlertTriangle, Loader2 } from 'lucide-react';
+import { PlusCircle, Plug, Server, FileCode2, Package, Sparkles, AlertTriangle } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader.jsx';
 import { Input } from '../components/ui/Input.jsx';
 import { Button } from '../components/ui/Button.jsx';
+import { Spinner } from '../components/ui/Spinner.jsx';
 import { RepoPicker } from '../components/RepoPicker.jsx';
 import { BranchPicker } from '../components/BranchPicker.jsx';
 import { RootDirPicker } from '../components/RootDirPicker.jsx';
@@ -59,7 +60,7 @@ function DetectionBanner({ detected, status, preset }) {
   if (status === 'loading') {
     return (
       <div className="flex items-center gap-2 rounded-lg border border-[var(--info-fg)]/30 bg-[var(--info-bg)] px-4 py-3 text-xs text-[var(--text-secondary)]">
-        <Loader2 className="h-4 w-4 animate-spin text-[var(--info-fg)]" />
+        <Spinner className="text-[var(--info-fg)]" />
         Looking at the repository to pick the right project type…
       </div>
     );

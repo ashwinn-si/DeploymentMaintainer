@@ -4,6 +4,7 @@ import { useServers } from '../../context/ServersContext.jsx';
 import { StatusPill, statusTone } from '../ui/StatusPill.jsx';
 import { ServerSwitcher } from './ServerSwitcher.jsx';
 import { AccountMenu } from './AccountMenu.jsx';
+import { Logo } from '../ui/Logo.jsx';
 
 const SERVER_TABS = [
   { path: '/', label: 'Apps', end: true },
@@ -47,7 +48,7 @@ export function Header({ deploying = false }) {
     <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)]">
       <div className="flex h-14 items-center gap-2 px-4 sm:px-6">
         <Link to="/dashboard" aria-label="Deploy Maintainer, go to dashboard" className="flex shrink-0 items-center gap-2 text-sm font-semibold text-[var(--text)]">
-          <span aria-hidden="true" className="h-6 w-6 rounded-md bg-[var(--accent)]" />
+          <Logo decorative className="h-7 w-7" />
           <span className="hidden sm:inline">Deploy Maintainer</span>
         </Link>
         {ctx ? (

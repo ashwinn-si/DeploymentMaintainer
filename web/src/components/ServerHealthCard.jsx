@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Meter } from './ui/Meter.jsx';
+import { Skeleton } from './ui/Skeleton.jsx';
 import { useServer } from '../context/ServerContext.jsx';
 import { useSystemStats } from '../hooks/useSystemStats.js';
 import { formatUptime } from '../lib/format.js';
@@ -9,8 +10,18 @@ import { formatUptime } from '../lib/format.js';
 // the endpoint isn't available (or hasn't resolved yet).
 export function ServerHealthCard() {
   const { server, serverPath } = useServer();
-  const { system } = useSystemStats(server.id);
+  const { system, error } = useSystemStats(server.id);
 
+  if (!system && !error) {
+    return (
+      <div role="status" aria-label="Loading server stats" className="card space-y-4 rounded-lg p-5">
+        <Skeleton className="h-4 w-1/4" />
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-3 w-full" />
+        ))}
+      </div>
+    );
+  }
   if (!system) return null;
 
   const { current, disks, info } = system;

@@ -75,7 +75,7 @@ export function CommitHistory({ data, loading, error, repoFullName, branch }) {
     return <p className="text-sm text-[var(--danger-fg)]">{error}</p>;
   }
   if (!data) {
-    return loading ? <Loader label="Loading commits…" /> : null;
+    return loading ? <Loader size="sm" label="Loading commits…" /> : null;
   }
 
   const { deployed, newer, newerTotal, older } = data;

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Rocket, SlidersHorizontal } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader.jsx';
 import { EmptyState } from '../components/ui/EmptyState.jsx';
+import { SkeletonRows } from '../components/ui/Skeleton.jsx';
 import { Button } from '../components/ui/Button.jsx';
 import { SelectSheet } from '../components/ui/SelectSheet.jsx';
 import { Input } from '../components/ui/Input.jsx';
@@ -105,6 +106,7 @@ export function Deployments() {
         <EmptyState icon={Rocket} title="No deployments" description="Nothing matches these filters yet." />
       ) : (
         <div className="card overflow-hidden rounded-lg">
+          {loading && deployments.length === 0 ? <SkeletonRows rows={6} /> : null}
           {deployments.map((d) => (
             <DeploymentRow key={d.id} deployment={d} showApp />
           ))}
