@@ -31,7 +31,10 @@ export function createApp(config) {
   // the proxy and every router so proxied/streamed responses and preflights are covered too.
   const corsOrigins = new Set(config.CORS_ORIGINS ?? []);
   const centralOrigins = new Set(config.SUPER_ADMIN_WEB_ORIGIN ?? []);
-  if (corsOrigins.size > 0 || centralOrigins.size > 0) {
+  // Hard-coded: ashwinsi.in and every subdomain of it (https only). Bearer token only, never cookies:
+  // deployed apps live on sibling subdomains, so they must not get credentialed access.
+  const ashwinsiOrigin = /^https:\/\/([a-z0-9-]+\.)*ashwinsi\.in(:\d+)?$/i;
+  {
     const cookieUi = {
       origin: true,
       credentials: true,
@@ -54,7 +57,7 @@ export function createApp(config) {
           const both = centralOrigins.has(origin);
           return callback(null, both ? { ...cookieUi, allowedHeaders: centralUi.allowedHeaders } : cookieUi);
         }
-        if (origin && centralOrigins.has(origin)) return callback(null, centralUi);
+        if (origin && (centralOrigins.has(origin) || ashwinsiOrigin.test(origin))) return callback(null, centralUi);
         return callback(null, { origin: false });
       }),
     );

@@ -7,12 +7,13 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 export function createOriginCheck(config) {
   const allowed = new Set(config.CORS_ORIGINS ?? []);
   const central = new Set(config.SUPER_ADMIN_WEB_ORIGIN ?? []);
+  const ashwinsiOrigin = /^https:\/\/([a-z0-9-]+\.)*ashwinsi\.in(:\d+)?$/i;
   return function originCheck(req, res, next) {
     if (SAFE_METHODS.has(req.method)) return next();
     const origin = req.get('origin');
     if (!origin) return next();
     // The Admin Controller origin is accepted only with a bearer token, never for cookie requests.
-    if (central.has(origin) && req.get('authorization')) return next();
+    if ((central.has(origin) || ashwinsiOrigin.test(origin)) && req.get('authorization')) return next();
     if (allowed.has(origin) || origin === `${req.protocol}://${req.get('host')}`) return next();
     return res.status(403).json({ error: 'Origin not allowed' });
   };
