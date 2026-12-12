@@ -10,6 +10,7 @@ import { REGISTRY, ALWAYS_INVOKE } from '../steps/index.js';
 import { readCurrentRelease, restoreCurrentRelease } from '../steps/publish.js';
 import { appWorkDir } from '../lib/appEnv.js';
 import * as pm2Service from './pm2.js';
+import { getServerSettings } from './serverSettings.js';
 import { runSmokeTest } from './smoke.js';
 import { getFolderSizeBytes } from './system.js';
 import {
@@ -35,8 +36,39 @@ const runningByApp = new Map();
 // deploymentId -> AbortController for the in-flight pipeline.
 const controllers = new Map();
 
+// Deployments currently executing, and (sequential mode) the ones waiting for a free slot, oldest first.
+let activeRuns = 0;
+const queue = [];
+
 export function getActiveDeploymentId(appId) {
   return runningByApp.get(String(appId)) ?? null;
+}
+
+// 1-based place in the build queue, or null when the app's deployment is not waiting.
+export function getQueuePosition(appId) {
+  const i = queue.findIndex((q) => q.appIdStr === String(appId));
+  return i === -1 ? null : i + 1;
+}
+
+export function getQueueLength() {
+  return queue.length;
+}
+
+// Starts waiting deployments while a slot is free: one at a time in sequential mode, all of them in parallel mode.
+async function drainQueue() {
+  while (queue.length > 0) {
+    let parallel = false;
+    try {
+      parallel = (await getServerSettings()).deployQueueMode === 'parallel';
+    } catch { /* settings unreadable: stay sequential */ }
+    if (queue.length === 0 || (!parallel && activeRuns > 0)) return;
+    const next = queue.shift();
+    activeRuns += 1;
+    next.launch().catch((err) => {
+      activeRuns -= 1;
+      console.error(`deployer: queued deployment ${next.deploymentId} failed to start: ${err.message}`);
+    });
+  }
 }
 
 function toIso(d) {
@@ -507,6 +539,9 @@ async function executeDeployment(app, deployment, config, controller, opts, log)
     }
     outcome = { autoRollback: null };
   } finally {
+    // Free the build slot first (the final status is already stored), so the next queued deploy starts promptly.
+    activeRuns = Math.max(0, activeRuns - 1);
+    drainQueue().catch((err) => console.error(`deployer: drainQueue failed: ${err.message}`));
     await log.close();
     runningByApp.delete(String(app._id));
     controllers.delete(String(deployment._id));
@@ -560,34 +595,40 @@ export async function startDeployment(appId, config, opts = {}) {
     if (branch && branch !== app.branch) {
       validateRef(branch);
     }
-    const previousAppStatus = app.status;
-
     // Fail before touching deploySeq/status or creating the Deployment doc if
     // the app's env can't be decrypted (e.g. ENCRYPTION_KEY changed since save).
-    const env = decryptAppEnv(config, app.envEncrypted);
+    decryptAppEnv(config, app.envEncrypted);
 
-    const updatedApp = await App.findByIdAndUpdate(
-      appIdStr,
-      { $inc: { deploySeq: 1 }, branch: branchUsed, status: 'deploying' },
-      { returnDocument: 'after' },
-    );
-    if (!updatedApp) throw new HttpError(404, 'App not found');
-    const number = updatedApp.deploySeq;
+    const statusBeforeStart = app.status;
 
-    const stepMetas = updatedApp.steps.map((s, i) => ({
-      id: `${i + 1}-${s.type}`,
-      type: s.type,
-      label: REGISTRY[s.type].label(s.config),
-      status: 'pending',
-      startedAt: null,
-      endedAt: null,
-    }));
+    // The check and the slot claim have no await between them, so two starts cannot both think the server is idle.
+    const { deployQueueMode } = await getServerSettings();
+    const queued = deployQueueMode === 'sequential' && (activeRuns > 0 || queue.length > 0);
+    if (!queued) activeRuns += 1;
 
     let deployment;
+    let updatedApp;
     try {
+      // A queued deployment leaves the app status alone until it actually starts.
+      updatedApp = await App.findByIdAndUpdate(
+        appIdStr,
+        { $inc: { deploySeq: 1 }, branch: branchUsed, ...(queued ? {} : { status: 'deploying' }) },
+        { returnDocument: 'after' },
+      );
+      if (!updatedApp) throw new HttpError(404, 'App not found');
+
+      const stepMetas = updatedApp.steps.map((s, i) => ({
+        id: `${i + 1}-${s.type}`,
+        type: s.type,
+        label: REGISTRY[s.type].label(s.config),
+        status: 'pending',
+        startedAt: null,
+        endedAt: null,
+      }));
+
       deployment = await Deployment.create({
         appId: updatedApp._id,
-        number,
+        number: updatedApp.deploySeq,
         branch: branchUsed,
         commitSha: null,
         previousSha: updatedApp.currentCommitSha,
@@ -595,13 +636,14 @@ export async function startDeployment(appId, config, opts = {}) {
         mode,
         rollbackOf,
         autoRollbackOf,
-        status: 'running',
+        status: queued ? 'queued' : 'running',
         steps: stepMetas,
         entries: [],
       });
     } catch (err) {
+      if (!queued) activeRuns = Math.max(0, activeRuns - 1);
       // The app was already flagged 'deploying'; with no deployment to finish it, nothing would ever clear that.
-      await App.updateOne({ _id: updatedApp._id }, { status: previousAppStatus }).catch(() => {});
+      if (updatedApp && !queued) await App.updateOne({ _id: updatedApp._id }, { status: statusBeforeStart }).catch(() => {});
       throw err;
     }
 
@@ -609,14 +651,41 @@ export async function startDeployment(appId, config, opts = {}) {
     runningByApp.set(appIdStr, String(deployment._id));
     controllers.set(String(deployment._id), controller);
 
-    const secrets = buildSecrets(config, env);
-    const log = createDeployLog(deployment, { secrets });
+    // Runs the pipeline. For a queued deployment this is called later by drainQueue, with the slot already claimed.
+    const launch = async () => {
+      const current = await App.findById(appIdStr);
+      if (!current) throw new Error('app was deleted while queued');
+      // Not queued: the status was flipped to 'deploying' above, so use the one captured before that.
+      const previousAppStatus = queued ? current.status : statusBeforeStart;
+      if (queued) {
+        await App.updateOne({ _id: current._id }, { status: 'deploying' });
+        await Deployment.updateOne({ _id: deployment._id }, { status: 'running' });
+        deployment.status = 'running';
+        emitStatusEvent(deployment._id, 'running', null, null, null);
+      }
+      // Re-read the env at start so edits made while waiting in the queue are picked up.
+      const env = decryptAppEnv(config, current.envEncrypted);
+      const log = createDeployLog(deployment, { secrets: buildSecrets(config, env) });
+      executeDeployment(current, deployment, config, controller, {
+        branch: branchUsed, mode, sha, rollbackOf, autoRollbackOf, env, previousAppStatus, force,
+      }, log).catch((err) => {
+        console.error(`deployer: unhandled error running deployment ${deployment._id}: ${err.stack || err}`);
+      });
+    };
 
-    executeDeployment(updatedApp, deployment, config, controller, {
-      branch: branchUsed, mode, sha, rollbackOf, autoRollbackOf, env, previousAppStatus, force,
-    }, log).catch((err) => {
-      console.error(`deployer: unhandled error running deployment ${deployment._id}: ${err.stack || err}`);
-    });
+    if (queued) {
+      queue.push({ appIdStr, deploymentId: String(deployment._id), launch });
+      // A slot may have freed while the documents were being written.
+      drainQueue().catch((err) => console.error(`deployer: drainQueue failed: ${err.message}`));
+    } else {
+      launch().catch(async (err) => {
+        console.error(`deployer: deployment ${deployment._id} failed to start: ${err.message}`);
+        activeRuns = Math.max(0, activeRuns - 1);
+        runningByApp.delete(appIdStr);
+        controllers.delete(String(deployment._id));
+        await Deployment.updateOne({ _id: deployment._id }, { status: 'failed', error: err.message, finishedAt: new Date() }).catch(() => {});
+      });
+    }
 
     return deployment;
   } catch (err) {
@@ -634,6 +703,24 @@ export async function cancelDeployment(id) {
   if (!deployment) throw new HttpError(404, 'Deployment not found');
   if (!['queued', 'running'].includes(deployment.status)) {
     throw new HttpError(409, 'Deployment is not running');
+  }
+  // Still waiting for a slot: nothing ran, so just take it out of the queue.
+  const qi = queue.findIndex((q) => q.deploymentId === String(id));
+  if (qi !== -1) {
+    const [entry] = queue.splice(qi, 1);
+    const finishedAt = new Date();
+    const error = 'Cancelled by user';
+    await Deployment.updateOne(
+      { _id: deployment._id },
+      { status: 'cancelled', error, finishedAt, 'steps.$[].status': 'skipped' },
+    );
+    runningByApp.delete(entry.appIdStr);
+    controllers.delete(String(id));
+    emitStatusEvent(deployment._id, 'cancelled', null, error, finishedAt);
+    deployment.status = 'cancelled';
+    deployment.error = error;
+    deployment.finishedAt = finishedAt;
+    return deployment;
   }
   const controller = controllers.get(String(id));
   if (controller) controller.abort();
@@ -686,4 +773,6 @@ export async function recoverInterruptedDeployments(config = null) {
 export function __resetDeployerState() {
   runningByApp.clear();
   controllers.clear();
+  queue.length = 0;
+  activeRuns = 0;
 }

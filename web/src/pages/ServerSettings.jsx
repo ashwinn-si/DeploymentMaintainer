@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Settings as SettingsIcon, Github, DownloadCloud, UploadCloud, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { Settings as SettingsIcon, Github, ListOrdered, DownloadCloud, UploadCloud, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader.jsx';
 import { IconTile } from '../components/ui/IconTile.jsx';
 import { Input } from '../components/ui/Input.jsx';
@@ -374,13 +374,62 @@ function BackupCard() {
   );
 }
 
+function DeployQueueCard() {
+  const { api } = useServer();
+  const [settings, setSettings] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    api.settings
+      .deploy()
+      .then(setSettings)
+      .catch((err) => setError(err instanceof ApiError ? err.message : 'Failed to load deploy settings'));
+  }, [api]);
+
+  const sequential = settings?.deployQueueMode !== 'parallel';
+
+  const handleChange = async (nextSequential) => {
+    setSaving(true);
+    try {
+      setSettings(await api.settings.updateDeploy({ deployQueueMode: nextSequential ? 'sequential' : 'parallel' }));
+      toast.success(nextSequential ? 'Deploys now build one at a time' : 'Deploys now build in parallel');
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'Failed to save the setting');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <SectionCard icon={ListOrdered} title="Deploy queue" description="How this server builds when several deploys are triggered close together.">
+      {error ? (
+        <p className="text-sm text-[var(--danger-fg)]">{error}</p>
+      ) : !settings ? (
+        <Skeleton className="h-9" />
+      ) : (
+        <div className="space-y-3">
+          <Toggle checked={sequential} onChange={handleChange} disabled={saving} label="Build one at a time (queue)" />
+          <p className="text-[13px] text-[var(--text-muted)]">
+            {sequential
+              ? 'Extra deploys wait in a queue and start in order, so builds never compete for CPU and memory. The Apps table shows their place in line.'
+              : 'Every deploy starts immediately and builds at the same time. Faster for small apps, but several builds at once can exhaust a small server.'}
+            {sequential && settings.queued > 0 ? ` ${settings.queued} waiting now.` : ''}
+          </p>
+        </div>
+      )}
+    </SectionCard>
+  );
+}
+
 export function ServerSettings() {
   return (
     <div className="space-y-6">
       <PageHeader icon={SettingsIcon} eyebrow="This server" title="Server settings">
-        Config export/import and read-only server info.
+        Deploy queue, config export/import and read-only server info.
       </PageHeader>
       <GithubInfoCard />
+      <DeployQueueCard />
       <BackupCard />
     </div>
   );

@@ -16,7 +16,7 @@ function healthCheckEnabled(app) {
 
 const EMPTY_PM2 = { status: null, cpu: null, memory: null, restarts: null, uptimeMs: null };
 
-export function serializeAppSummary(app, { pm2 = null, activeDeploymentId = null } = {}) {
+export function serializeAppSummary(app, { pm2 = null, activeDeploymentId = null, queuePosition = null, behindBy = null } = {}) {
   return {
     id: String(app._id),
     name: app.name,
@@ -42,14 +42,18 @@ export function serializeAppSummary(app, { pm2 = null, activeDeploymentId = null
     currentCommitSha: app.currentCommitSha ?? null,
     lastDeployedAt: toIso(app.lastDeployedAt),
     activeDeploymentId: activeDeploymentId ?? null,
+    // 1-based place in the build queue while the app's deployment waits for a free slot, else null.
+    queuePosition: queuePosition ?? null,
+    // Commits on the branch not yet deployed (cached; null until known).
+    updatesAvailable: behindBy ?? null,
     createdAt: toIso(app.createdAt),
     updatedAt: toIso(app.updatedAt),
   };
 }
 
-export function serializeAppDetail(app, { pm2, activeDeploymentId, env = [], diskBytes = null } = {}) {
+export function serializeAppDetail(app, { pm2, activeDeploymentId, queuePosition = null, behindBy = null, env = [], diskBytes = null } = {}) {
   return {
-    ...serializeAppSummary(app, { pm2, activeDeploymentId }),
+    ...serializeAppSummary(app, { pm2, activeDeploymentId, queuePosition, behindBy }),
     env,
     steps: (app.steps || []).map((s) => ({ type: s.type, enabled: s.enabled, config: s.config ?? {} })),
     diskBytes,

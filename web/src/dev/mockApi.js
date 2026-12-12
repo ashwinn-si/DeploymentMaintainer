@@ -5,6 +5,7 @@
 // Implements the control plane's `/api/servers` registry, plus the per-server agent API
 // under `/api/servers/:serverId/api/*`. Each server has its own apps and deployments.
 
+let mockDeployQueueMode = 'sequential';
 const RESERVED_NAMES = ['api', 'assets', 'login', 'ports', 'apps', 'new', 'deployments', 'server', 'settings'];
 
 function sleep(ms) {
@@ -266,6 +267,8 @@ function makeApp({ id, name, repoFullName, branch, rootDir = '', port, nodeVersi
     currentCommitSha: status === 'not_deployed' ? null : sha(),
     lastDeployedAt: status === 'not_deployed' ? null : new Date(Date.now() - 1000 * 60 * 42).toISOString(),
     activeDeploymentId: null,
+    queuePosition: null,
+    updatesAvailable: status === 'online' && Math.random() < 0.4 ? 1 + Math.floor(Math.random() * 4) : null,
     env: [{ key: 'NODE_ENV', value: 'production' }, ...envExtra],
     steps: defaultSteps(nginxPath),
     diskBytes: status === 'not_deployed' ? null : Math.round((80 + Math.random() * 400) * 1024 * 1024),
@@ -1277,6 +1280,11 @@ function agentRoute(pathname, method, body, query) {
         health: app.health,
       })),
     };
+  }
+
+  if (pathname === '/api/settings/deploy' && (method === 'GET' || method === 'PATCH')) {
+    if (method === 'PATCH') mockDeployQueueMode = body.deployQueueMode;
+    return { deployQueueMode: mockDeployQueueMode, queued: 0 };
   }
 
   if (pathname === '/api/settings/info' && method === 'GET') {

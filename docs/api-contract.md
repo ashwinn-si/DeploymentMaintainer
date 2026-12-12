@@ -99,6 +99,8 @@ AppSummary = {
   health: { ok: boolean, statusCode: number|null, latencyMs: number|null, checkedAt: string|null },
   currentCommitSha: string|null, lastDeployedAt: string|null,
   activeDeploymentId: string|null, // running/queued deployment, if any
+  queuePosition: number|null, // 1-based place in the build queue while that deployment waits for a free slot
+  updatesAvailable: number|null, // commits on the branch not yet deployed; cached ~60s, null until the first check finishes
   createdAt, updatedAt
 }
 AppDetail = AppSummary & {
@@ -167,6 +169,8 @@ Paths below are relative to `/api` on the agent.
 - `GET /node/versions` → `{ installed: string[], default: string }`
 - `GET /system` → `{ current: SystemSample, history: SystemSample[], info: { hostname, platform, uptimeSec, nodeVersion, pm2Version, nginxVersion, cpuCount }, disks: [{ mount, total, used, free }], apps: [{ appId, appName, pm2Status, cpu, memory, restarts, uptimeMs, diskBytes, health }] }`
   - `SystemSample = { t, cpuPct, memUsed, memTotal, swapUsed, swapTotal, load1, load5, load15, diskUsedPct }`
+- `GET /settings/deploy` → `{ deployQueueMode: 'sequential'|'parallel', queued: number }`. `sequential` (default) builds one deployment at a time; others get status `queued` (the app keeps its status until it starts). `parallel` starts every deploy at once.
+- `PATCH /settings/deploy` body `{ deployQueueMode }` → same shape. Switching to `parallel` starts everything waiting in the queue. A queued deployment can be cancelled with `POST /deployments/:id/cancel`.
 - `GET /settings/info` → `{ github: { login, scopes, rateLimitRemaining } | { error }, appsDir, nginxEnabled, domainHint: null, serverId, hostname }`
 - `POST /config/export` body `{ appIds?: string[], passphrase }` → JSON file download (`application/json`, attachment). File `version: 2`: each app also carries `rootDir` and `stagedDeploys`; version 1 files (without them) still import, defaulting to `''` and `true`
 - `POST /config/import/preview` body `{ file: object, passphrase }` → `{ rows: [{ name, repoFullName, branch, rootDir, port, conflict: null|'name'|'port', suggestedName }] }`
@@ -187,3 +191,16 @@ Paths below are relative to `/api` on the agent.
   ```
   Window sizes: `1h` = the previous and the current hour bucket (coarse, since data is hourly), `24h` = 24 hourly buckets ending with the current hour, `7d` / `30d` = 7 / 30 UTC days ending today. Counts include bots and 404s; there is no latency in the Nginx `combined` format.
 - `POST /analytics/setup` → `{ updated: number /*route files rewritten (Nginx reloaded)*/, skipped: [{ app, reason }] /*apps without an enabled nginx step, or NGINX_ENABLED=false*/, errors: [{ app, message }] }`. Re-applies every app's Nginx route so it carries the `access_log` directive; one app failing does not stop the rest. `400` when `ANALYTICS_ENABLED=false`, `409` when the log directory does not exist yet.
+
+## Control plane: Admin Controller (central) bearer auth
+
+Besides the `dm_session` cookie, every protected control plane route (`/auth/me`, `/settings/*`, `/servers*` and the whole `/servers/:id/api/*` proxy) accepts `Authorization: Bearer <token>` from Admin Controller's central sign-in (`POST /auth/token { product: 'deployment-maintainer' }` on the central server). One middleware (`control/src/middleware/auth.js` + `centralAuth.js`) serves both.
+
+- Enabled only when `SUPER_ADMIN_JWT_PUBLIC_KEY` and `SUPER_ADMIN_JWT_ISSUER` are both set. Otherwise bearer tokens are ignored and only the cookie works.
+- A bearer token whose header is not `RS256` is ignored (the cookie decides, as before). An `RS256` token is never rescued by a cookie.
+- Checks: RS256 signature, exact `iss`, `aud` = `deployment-maintainer`, `sub` present, `iat` within the last 300 s, `exp - iat <= 300`.
+- Bad, expired or foreign-audience token → **401** `{ error: 'Not authenticated' }` with `WWW-Authenticate: Bearer`. Valid token without the permission → **403**: `deployment-maintainer:read` for `GET`/`HEAD`/`OPTIONS`, `deployment-maintainer:write` for every other method (including all proxied deploy/env/restart calls).
+- `GET /auth/me` with a central token → `{ user: { id: <central account id>, email: null, source: 'central' } }`.
+- `POST /settings/password` with a central token → **403** (`This account is managed by Admin Controller; change the password there`). Central identities have no User document; `req.auth = { source, id }` is always set, `req.user` only for cookie sessions.
+- CORS: origins in `SUPER_ADMIN_WEB_ORIGIN` get `Authorization`, `Content-Type`, `Last-Event-ID` and **no** credentials. Writes from that origin are accepted by the origin check only when an `Authorization` header is present.
+- Streams: `EventSource` cannot send `Authorization`. Call `GET /servers/:id/api/deployments/:deploymentId/stream?after=<n>` with `fetch` and the bearer header and parse the SSE body (`ReadableStream`), reconnecting with a fresh token (tokens live at most 300 s, and the token is only checked when the request starts, so an open stream keeps running). Never put a token in the query string. Log exports and downloads (`.../logs/export`, `.../deployments/:id/download`, `POST /config/export`) already go through `fetch`, so they just need the header.

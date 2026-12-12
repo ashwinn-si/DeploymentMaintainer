@@ -26,7 +26,8 @@ import { removeAppRoute } from '../services/nginx.js';
 import * as pm2Service from '../services/pm2.js';
 import * as system from '../services/system.js';
 import { getCommitsBehind, getCommitWindow, getLatestCommits } from '../services/github.js';
-import { startDeployment, getActiveDeploymentId } from '../services/deployer.js';
+import { startDeployment, getActiveDeploymentId, getQueuePosition } from '../services/deployer.js';
+import { getCachedBehindBy } from '../services/updateCheck.js';
 import { queryDate, queryLimit, queryString } from '../lib/query.js';
 import { logDir, listLogFiles, selectFiles, filterLines, describeRotation } from '../services/runtimeLogs.js';
 
@@ -140,6 +141,8 @@ async function buildAppDetail(appDoc, config) {
   return serializeAppDetail(app, {
     pm2,
     activeDeploymentId: getActiveDeploymentId(app._id),
+    queuePosition: getQueuePosition(app._id),
+    behindBy: getCachedBehindBy(config, app),
     env,
     diskBytes: system.getCachedFolderSize(app.name),
   });
@@ -218,6 +221,8 @@ export function createAppsRouter(config) {
     const summaries = await Promise.all(apps.map(async (app) => serializeAppSummary(app, {
       pm2: await getPm2Info(app.name),
       activeDeploymentId: getActiveDeploymentId(app._id),
+      queuePosition: getQueuePosition(app._id),
+      behindBy: getCachedBehindBy(config, app),
     })));
     res.json({ apps: summaries });
   });

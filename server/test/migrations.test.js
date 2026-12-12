@@ -291,3 +291,25 @@ test('parseMongoUri splits the server url from the database name', () => {
   assert.throws(() => parseMongoUri('mongodb://127.0.0.1:27017'), /MONGO_URI must look like/);
   assert.throws(() => parseMongoUri(undefined), /MONGO_URI must look like/);
 });
+
+// --- server-settings -------------------------------------------------------------------------
+
+const SETTINGS_MIGRATION = '20261212000000-server-settings.js';
+
+test('the real server-settings migration seeds the sequential default once and never overwrites a choice', async () => {
+  await withBackupCleanup(() => withMigrationEnv({}, async ({ db }) => {
+    const migration = await import(pathToFileURL(path.join(REAL_MIGRATIONS_DIR, SETTINGS_MIGRATION)).href);
+    const col = db.collection('serversettings');
+
+    await migration.up(db);
+    assert.equal((await col.findOne({ key: 'server' })).deployQueueMode, 'sequential');
+    await col.updateOne({ key: 'server' }, { $set: { deployQueueMode: 'parallel' } });
+    await migration.up(db);
+    assert.equal(await col.countDocuments({}), 1, 'a second run adds nothing');
+    assert.equal((await col.findOne({ key: 'server' })).deployQueueMode, 'parallel', 'an operator choice survives');
+
+    await migration.down(db);
+    await migration.down(db); // twice is fine
+    assert.equal((await col.findOne({ key: 'server' })).deployQueueMode, 'parallel', 'down never discards the operator choice');
+  }));
+});

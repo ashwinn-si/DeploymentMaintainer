@@ -16,6 +16,7 @@ const REAL_FILES = [
   '20261009000000-app-root-dir-and-staged-deploys.js',
   '20261009000100-request-stat-indexes.js',
   '20261009000200-deployment-restored-previous.js',
+  '20261212000000-server-settings.js',
 ];
 
 const silent = () => {};
@@ -134,7 +135,7 @@ test('keep leaves the migrated scratch database in place', async () => {
 
     const scratch = client.db(result.scratchDb);
     assert.equal((await scratch.collection('apps').findOne({ name: 'legacy-a' })).rootDir, '');
-    assert.equal((await scratch.collection('migrations_changelog').countDocuments({})), 4, 'copied changelog + 3 new entries');
+    assert.equal((await scratch.collection('migrations_changelog').countDocuments({})), 5, 'copied changelog + 4 new entries');
     assert.equal(await db.collection('apps').countDocuments({ rootDir: { $exists: true } }), 1, 'only the seeded app had a rootDir in the source');
     await scratch.dropDatabase();
   });
@@ -170,7 +171,7 @@ test('nothing pending still passes and says so', async () => {
 
 test('a migration that throws fails the run, names the file, and still cleans up', async () => {
   const dir = await tempMigrationsDir({
-    '20261009000300-explode.js': 'export async function up() { throw new Error("kaboom"); }\nexport async function down() {}\n',
+    '20261231000300-explode.js': 'export async function up() { throw new Error("kaboom"); }\nexport async function down() {}\n',
   });
   try {
     await withSourceDb(async ({ mongoUri, databaseName, db, client }) => {
@@ -180,10 +181,10 @@ test('a migration that throws fails the run, names the file, and still cleans up
       const result = await runDryRun({ mongoUri, databaseName, migrationsDir: dir, log: silent });
 
       assert.equal(result.ok, false);
-      assert.equal(result.pending.length, 4);
+      assert.equal(result.pending.length, 5);
       assert.deepEqual(result.applied, REAL_FILES, 'the real migrations ran before the bad one');
       assert.equal(result.errors.length, 1);
-      assert.match(result.errors[0], /20261009000300-explode\.js/);
+      assert.match(result.errors[0], /20261231000300-explode\.js/);
       assert.match(result.errors[0], /kaboom/);
       assert.ok(!(await databaseNames(client)).includes(result.scratchDb), 'scratch database dropped even though the run failed');
       assert.deepEqual(await fingerprint(db), sourceBefore);
@@ -224,7 +225,7 @@ export async function down(db) { await db.collection('apps').updateOne({ name: '
 `;
 
 test('a migration that makes a valid document invalid fails the run, with examples', async () => {
-  const dir = await tempMigrationsDir({ '20261009000300-breaks-an-app.js': BREAKS_AN_APP });
+  const dir = await tempMigrationsDir({ '20261231000300-breaks-an-app.js': BREAKS_AN_APP });
   try {
     await withSourceDb(async ({ mongoUri, databaseName, db, client }) => {
       await seedLegacy(db);
@@ -243,7 +244,7 @@ test('a migration that makes a valid document invalid fails the run, with exampl
 });
 
 test('a migration that leaves an app without rootDir / stagedDeploys fails the extra App check', async () => {
-  const dir = await tempMigrationsDir({ '20261009000300-noop.js': 'export async function up() {}\nexport async function down() {}\n' }, { includeReal: false });
+  const dir = await tempMigrationsDir({ '20261231000300-noop.js': 'export async function up() {}\nexport async function down() {}\n' }, { includeReal: false });
   try {
     await withSourceDb(async ({ mongoUri, databaseName, db }) => {
       await db.collection('apps').insertOne(legacyApps()[0]);
@@ -265,7 +266,7 @@ export async function down() {}
 `;
 
 test('the round trip catches a migration whose down does not undo up; --no-roundtrip skips it', async () => {
-  const dir = await tempMigrationsDir({ '20261009000300-not-reversible.js': NOT_REVERSIBLE });
+  const dir = await tempMigrationsDir({ '20261231000300-not-reversible.js': NOT_REVERSIBLE });
   try {
     await withSourceDb(async ({ mongoUri, databaseName, db, client }) => {
       await seedLegacy(db);

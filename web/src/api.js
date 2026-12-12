@@ -169,6 +169,8 @@ export function serverApi(serverId) {
     },
     settings: {
       info: () => get('/settings/info'),
+      deploy: () => get('/settings/deploy'),
+      updateDeploy: (body) => patch('/settings/deploy', body),
     },
     config: {
       // POST /config/export returns a file attachment, not JSON, so callers use

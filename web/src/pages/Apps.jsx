@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { LayoutGrid, Plus, Rocket, ExternalLink, Clock, Activity, Server as ServerIcon } from 'lucide-react';
+import { LayoutGrid, Plus, Rocket, ExternalLink, Clock, Activity, Server as ServerIcon, ArrowUpCircle } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader.jsx';
 import { EmptyState } from '../components/ui/EmptyState.jsx';
 import { Button } from '../components/ui/Button.jsx';
@@ -23,7 +23,9 @@ function AppRow({ app, index, onDeploy }) {
   const { server, serverPath } = useServer();
   const fullUrl = publicUrl(server.url, app.path);
   const { tone, pulse } = statusTone(app.status);
-  const deploying = Boolean(app.activeDeploymentId);
+  const queued = app.queuePosition != null;
+  const deploying = Boolean(app.activeDeploymentId) && !queued;
+  const updates = !app.activeDeploymentId && app.updatesAvailable > 0 ? app.updatesAvailable : 0;
   const isSite = app.kind === 'static';
   const showHealth = app.healthMonitoring && app.status !== 'not_deployed';
 
@@ -50,9 +52,21 @@ function AppRow({ app, index, onDeploy }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <StatusPill tone={tone} pulse={pulse}>
-            {app.status.replace('_', ' ')}
-          </StatusPill>
+          {queued ? (
+            <StatusPill tone="neutral" pulse>
+              {`in queue · #${app.queuePosition}`}
+            </StatusPill>
+          ) : (
+            <StatusPill tone={tone} pulse={pulse}>
+              {app.status.replace('_', ' ')}
+            </StatusPill>
+          )}
+          {updates > 0 ? (
+            <StatusPill tone="warning">
+              <ArrowUpCircle className="h-3 w-3" />
+              {updates >= 100 ? '100+' : updates} new {updates === 1 ? 'change' : 'changes'}
+            </StatusPill>
+          ) : null}
           {showHealth ? (
             <StatusPill tone={app.health?.ok ? 'success' : 'danger'}>{app.health?.ok ? 'healthy' : 'unhealthy'}</StatusPill>
           ) : null}
@@ -64,9 +78,9 @@ function AppRow({ app, index, onDeploy }) {
         </p>
 
         <div className="pointer-events-auto flex items-center gap-2 sm:flex-col sm:items-stretch sm:gap-1">
-          <Button type="button" variant="ghost" size="sm" loading={deploying} onClick={() => onDeploy(app)}>
-            {deploying ? null : <Rocket className="h-3.5 w-3.5" />}
-            {deploying ? 'Deploying' : 'Deploy'}
+          <Button type="button" variant="ghost" size="sm" loading={deploying || queued} disabled={queued} onClick={() => onDeploy(app)}>
+            {deploying || queued ? null : <Rocket className="h-3.5 w-3.5" />}
+            {queued ? 'Queued' : deploying ? 'Deploying' : 'Deploy'}
           </Button>
           {/* Backends are APIs, not pages, so a "Visit" link would only open a blank response. */}
           {isSite && fullUrl ? (
@@ -109,12 +123,18 @@ export function Apps() {
     load();
   }, [load, activeDeployments.length]);
 
+  // New commits and queue positions change without any click here, so keep the table fresh.
+  useEffect(() => {
+    const timer = setInterval(load, 30000);
+    return () => clearInterval(timer);
+  }, [load]);
+
   const handleDeploy = async (app) => {
     try {
       const { deployment } = await api.apps.deploy(app.id, { mode: 'update' });
       toast.success(
         <span className="flex items-center gap-2">
-          <span>Deploy started · {app.name}</span>
+          <span>{deployment.status === 'queued' ? `Added to the build queue · ${app.name}` : `Deploy started · ${app.name}`}</span>
           <button type="button" onClick={() => navigate(serverPath(`/deployments/${deployment.id}`))} className="font-semibold text-accent hover:underline">
             View log
           </button>
