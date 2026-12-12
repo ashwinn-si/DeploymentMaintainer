@@ -8,8 +8,18 @@ export const PRODUCT = 'deployment-maintainer';
 export const MAX_TOKEN_AGE_SECONDS = 300;
 const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
+// Accepts the PEM however the host mangled it: wrapped in quotes, literal \\n instead of newlines, or
+// newlines collapsed to spaces. Returns a clean PEM, or the trimmed input when it is not a PEM.
+function normalizePem(raw) {
+  const text = String(raw ?? '').trim().replace(/^(['"])([\s\S]*)\1$/, '$2').replace(/\\r\\n|\\n|\\r/g, '\n').trim();
+  const m = /-----BEGIN ([A-Z ]+)-----([\s\S]*?)-----END \1-----/.exec(text);
+  if (!m) return text;
+  const body = m[2].replace(/\s+/g, '');
+  return `-----BEGIN ${m[1]}-----\n${(body.match(/.{1,64}/g) ?? []).join('\n')}\n-----END ${m[1]}-----\n`;
+}
+
 export function loadPublicKey(pem) {
-  const value = pem?.trim().replace(/\\r\\n|\\n|\r\n/g, '\n');
+  const value = normalizePem(pem);
   if (!value || !/^-----BEGIN (RSA )?PUBLIC KEY-----\n/.test(value)) return null;
   try {
     const key = createPublicKey(value);
@@ -49,6 +59,7 @@ export function createCentralAuth(config) {
         issuer,
         audience: PRODUCT,
         maxAge: MAX_TOKEN_AGE_SECONDS,
+      clockTolerance: 30,
       });
     } catch {
       // Absent, malformed, bad-signature and expired tokens are all unauthenticated.
@@ -58,7 +69,7 @@ export function createCentralAuth(config) {
       !claims || claims.aud !== PRODUCT ||
       typeof claims.sub !== 'string' || !claims.sub.trim() ||
       !Number.isSafeInteger(claims.iat) || !Number.isSafeInteger(claims.exp) ||
-      claims.iat > now + 5 ||
+      claims.iat > now + 30 ||
       claims.exp <= claims.iat || claims.exp - claims.iat > MAX_TOKEN_AGE_SECONDS
     ) {
       return { status: 401, message: 'Not authenticated' };
