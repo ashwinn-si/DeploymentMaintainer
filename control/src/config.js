@@ -19,7 +19,7 @@ function boolFromEnv(defaultValue) {
 }
 
 // Comma-separated list of exact origins, e.g. "https://deploy.example.com,http://localhost:5173".
-const corsOrigins = z.preprocess(
+const originList = (name) => z.preprocess(
   (val) => {
     if (val === undefined || val === null) return [];
     if (Array.isArray(val)) return val;
@@ -40,12 +40,14 @@ const corsOrigins = z.preprocess(
       if (origin !== entry) {
         ctx.addIssue({
           code: 'custom',
-          message: `CORS_ORIGINS entry "${entry}" must be an origin like https://app.example.com (http/https, no path, no trailing slash)`,
+          message: `${name} entry "${entry}" must be an origin like https://app.example.com (http/https, no path, no trailing slash)`,
         });
       }
     }
   }),
 );
+const corsOrigins = originList('CORS_ORIGINS');
+const superAdminWebOrigins = originList('SUPER_ADMIN_WEB_ORIGIN');
 
 // Presence of non-defaulted fields is enforced per entrypoint via loadConfig({ require }).
 const fieldSchemas = {
@@ -60,6 +62,10 @@ const fieldSchemas = {
   NODE_ENV: z.string().min(1).default('development'),
   ALLOW_INSECURE_SERVER_URLS: boolFromEnv(false),
   CORS_ORIGINS: corsOrigins,
+  // Central sign-in (Admin Controller). Bearer auth is enabled only when both the key and issuer are set.
+  SUPER_ADMIN_JWT_PUBLIC_KEY: z.string().optional(),
+  SUPER_ADMIN_JWT_ISSUER: z.string().optional(),
+  SUPER_ADMIN_WEB_ORIGIN: superAdminWebOrigins,
 };
 
 export const DEFAULT_REQUIRED = ['MONGO_URI', 'JWT_SECRET', 'ENCRYPTION_KEY'];
@@ -73,7 +79,7 @@ export class ConfigError extends Error {
 }
 
 // Never wrap these in .optional(): zod would skip their defaults when the key is absent.
-const ALWAYS_DEFAULTED = new Set(['PORT', 'NODE_ENV', 'ALLOW_INSECURE_SERVER_URLS', 'CORS_ORIGINS']);
+const ALWAYS_DEFAULTED = new Set(['PORT', 'NODE_ENV', 'ALLOW_INSECURE_SERVER_URLS', 'CORS_ORIGINS', 'SUPER_ADMIN_WEB_ORIGIN']);
 
 function buildSchema(require) {
   const shape = {};

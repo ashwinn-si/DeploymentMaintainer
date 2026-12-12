@@ -79,6 +79,10 @@ type/default/enum/required, new index or collection) **must ship with all of the
 ## Other conventions
 
 - ESM everywhere, semicolons, single quotes. Match the neighbouring file's style and comment density.
+- Control plane auth: every protected route uses the single `requireAuth` (`control/src/middleware/auth.js`), which also
+  accepts central RS256 bearer tokens (`middleware/centralAuth.js`, off unless `SUPER_ADMIN_JWT_*` are set). It sets
+  `req.auth = { source: 'local'|'central', id }`; `req.user` exists only for cookie sessions, so code needing a User
+  document must check `req.auth.source`. Keep `docs/api-contract.md` (central bearer section) in sync.
 - Errors from agent auth failures must surface as 502 to the browser (the UI treats 401 as "logged out").
 - The deploy lock is in memory: never run the agent in PM2 cluster mode.
 - UI work follows `style.md`. Verify with `npm run build` and code review; no browser previews.

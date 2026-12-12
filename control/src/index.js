@@ -29,18 +29,33 @@ export function createApp(config) {
 
   // CORS (only when the UI is hosted on another origin) and the CSRF origin check run before
   // the proxy and every router so proxied/streamed responses and preflights are covered too.
-  const corsOrigins = config.CORS_ORIGINS ?? [];
-  if (corsOrigins.length > 0) {
-    const allowed = new Set(corsOrigins);
+  const corsOrigins = new Set(config.CORS_ORIGINS ?? []);
+  const centralOrigins = new Set(config.SUPER_ADMIN_WEB_ORIGIN ?? []);
+  if (corsOrigins.size > 0 || centralOrigins.size > 0) {
+    const cookieUi = {
+      origin: true,
+      credentials: true,
+      methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Last-Event-ID'],
+      exposedHeaders: ['Content-Disposition'],
+      maxAge: 600,
+    };
+    // Admin Controller: bearer token in Authorization, no cookies, so no credentials.
+    const centralUi = {
+      ...cookieUi,
+      credentials: false,
+      allowedHeaders: ['Authorization', 'Content-Type', 'Last-Event-ID'],
+    };
     app.use(
       '/api',
-      cors({
-        origin: (origin, callback) => callback(null, allowed.has(origin)),
-        credentials: true,
-        methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-        allowedHeaders: ['Content-Type', 'Last-Event-ID'],
-        exposedHeaders: ['Content-Disposition'],
-        maxAge: 600,
+      cors((req, callback) => {
+        const origin = req.get('origin');
+        if (origin && corsOrigins.has(origin)) {
+          const both = centralOrigins.has(origin);
+          return callback(null, both ? { ...cookieUi, allowedHeaders: centralUi.allowedHeaders } : cookieUi);
+        }
+        if (origin && centralOrigins.has(origin)) return callback(null, centralUi);
+        return callback(null, { origin: false });
       }),
     );
   }

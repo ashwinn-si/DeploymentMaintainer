@@ -30,7 +30,9 @@ What the walkthrough covers:
 A **control plane** (the dashboard) manages one or more **agents**, one per server. The browser only ever
 talks to the control plane. It owns the admin login and stores each server's URL, ID and encrypted secret
 in its own MongoDB database, then forwards requests to the right agent with a bearer secret. Agents have
-no users and no UI, and need no CORS.
+no users and no UI, and need no CORS. The control plane can also accept the central sign-in token of Admin
+Controller (`Authorization: Bearer`, audience `deployment-maintainer`) when `SUPER_ADMIN_JWT_PUBLIC_KEY`,
+`SUPER_ADMIN_JWT_ISSUER` and `SUPER_ADMIN_WEB_ORIGIN` are set in `control/.env` (see `control/.env.example`).
 
 ```mermaid
 flowchart LR

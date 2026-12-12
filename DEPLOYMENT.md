@@ -466,6 +466,7 @@ Set these values:
 | `NODE_ENV` | `production` |
 | `CORS_ORIGINS` | **`https://YOUR_DASHBOARD_DOMAIN`**, the Vercel dashboard (e.g. `https://deploy.yourdomain.com`). Exact origin: `https://`, no path, no trailing slash. Comma-separate several. Without it the browser blocks every call from the dashboard. |
 | `ALLOW_INSECURE_SERVER_URLS` | `false` (leave as is; server URLs must be `https://`) |
+| `SUPER_ADMIN_JWT_PUBLIC_KEY`, `SUPER_ADMIN_JWT_ISSUER`, `SUPER_ADMIN_WEB_ORIGIN` | *Optional.* Lets the dashboard hosted in Admin Controller call this control plane with its central bearer token (audience `deployment-maintainer`, permissions `deployment-maintainer:read` / `:write`, no second login). Public key of the central server (PEM, `\n` accepted), its exact issuer, and the exact Admin Controller web origin (comma-separate several, no wildcards). Leave all empty to keep cookie login only; the bearer path turns on only when key and issuer are both set. The cookie login keeps working either way. After editing `.env`: `pm2 reload deployment-control --update-env`. |
 
 > **Back up `ENCRYPTION_KEY`** in a password manager. The control plane stores each server's secret encrypted with it. If it's lost, you have to re-add your servers.
 

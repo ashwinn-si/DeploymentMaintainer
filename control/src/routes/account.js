@@ -26,6 +26,9 @@ export function createAccountRouter(config) {
   });
 
   router.post('/password', passwordLimiter, async (req, res) => {
+    if (req.auth?.source !== 'local' || !req.user) {
+      throw new HttpError(403, 'This account is managed by Admin Controller; change the password there');
+    }
     const body = passwordSchema.parse(req.body);
     const user = req.user;
 

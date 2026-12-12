@@ -49,6 +49,9 @@ export function createAuthRouter(config) {
   });
 
   router.get('/me', requireAuth(config), (req, res) => {
+    if (req.auth.source === 'central') {
+      return res.json({ user: { id: req.auth.id, email: null, source: 'central' } });
+    }
     return res.json({ user: { id: req.user._id.toString(), email: req.user.email } });
   });
 
