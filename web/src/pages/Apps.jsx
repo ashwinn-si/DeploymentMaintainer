@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { LayoutGrid, Plus, Rocket, ExternalLink, Clock, Activity, Server as ServerIcon, ArrowUpCircle } from 'lucide-react';
+import { LayoutGrid, Plus, Rocket, ExternalLink, Clock, Activity, Server as ServerIcon, ArrowUpCircle, Hourglass } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader.jsx';
 import { EmptyState } from '../components/ui/EmptyState.jsx';
 import { Button } from '../components/ui/Button.jsx';
@@ -17,7 +17,7 @@ import { useSystemStats } from '../hooks/useSystemStats.js';
 import { formatRelativeTime, formatUptime, publicUrl, shortSha } from '../lib/format.js';
 
 const AVATAR_TONES = ['orange', 'indigo', 'teal', 'fuchsia'];
-const COLS = 'sm:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,0.9fr)_96px]';
+const COLS = 'sm:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,0.8fr)_104px]';
 
 function AppRow({ app, index, onDeploy }) {
   const { server, serverPath } = useServer();
@@ -53,8 +53,9 @@ function AppRow({ app, index, onDeploy }) {
 
         <div className="flex flex-wrap items-center gap-1.5">
           {queued ? (
-            <StatusPill tone="neutral" pulse>
-              {`in queue · #${app.queuePosition}`}
+            <StatusPill tone="neutral" className="whitespace-nowrap">
+              <Hourglass className="h-3 w-3" />
+              {`Queue #${app.queuePosition}`}
             </StatusPill>
           ) : (
             <StatusPill tone={tone} pulse={pulse}>
@@ -62,7 +63,7 @@ function AppRow({ app, index, onDeploy }) {
             </StatusPill>
           )}
           {updates > 0 ? (
-            <StatusPill tone="warning">
+            <StatusPill tone="warning" className="whitespace-nowrap">
               <ArrowUpCircle className="h-3 w-3" />
               {updates >= 100 ? '100+' : updates} new {updates === 1 ? 'change' : 'changes'}
             </StatusPill>
@@ -78,8 +79,8 @@ function AppRow({ app, index, onDeploy }) {
         </p>
 
         <div className="pointer-events-auto flex items-center gap-2 sm:flex-col sm:items-stretch sm:gap-1">
-          <Button type="button" variant="ghost" size="sm" loading={deploying || queued} disabled={queued} onClick={() => onDeploy(app)}>
-            {deploying || queued ? null : <Rocket className="h-3.5 w-3.5" />}
+          <Button type="button" variant="ghost" size="sm" loading={deploying} disabled={queued} onClick={() => onDeploy(app)}>
+            {deploying ? null : queued ? <Hourglass className="h-3.5 w-3.5" /> : <Rocket className="h-3.5 w-3.5" />}
             {queued ? 'Queued' : deploying ? 'Deploying' : 'Deploy'}
           </Button>
           {/* Backends are APIs, not pages, so a "Visit" link would only open a blank response. */}
