@@ -20,7 +20,9 @@ export function serializeAppSummary(app, { pm2 = null, activeDeploymentId = null
   return {
     id: String(app._id),
     name: app.name,
-    repoFullName: app.repoFullName,
+    source: app.source ?? 'github',
+    // null for pasted sites
+    repoFullName: app.repoFullName ?? null,
     branch: app.branch,
     kind: app.kind ?? 'node',
     port: app.port ?? null,

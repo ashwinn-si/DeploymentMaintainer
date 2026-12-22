@@ -19,6 +19,9 @@ import { HttpError } from './lib/httpError.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// Keep in sync with web/vercel.json.
+const SITE_PREVIEW_CSP = "sandbox allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox; default-src * data: blob: 'unsafe-inline' 'unsafe-eval'; frame-ancestors 'self'";
+
 export function createApp(config) {
   const app = express();
   const statusCache = createStatusCache();
@@ -83,7 +86,14 @@ export function createApp(config) {
 
   const webDist = path.join(__dirname, '..', '..', 'web', 'dist');
   if (fs.existsSync(webDist)) {
-    app.use(express.static(webDist));
+    app.use(express.static(webDist, {
+      setHeaders(res, filePath) {
+        // The frame that runs a pasted site's own scripts: they need a looser policy than the dashboard's, so the
+        // page is sandboxed into an origin of its own, where the dashboard's cookies and API are out of reach.
+        if (path.basename(filePath) !== 'site-preview.html') return;
+        res.setHeader('Content-Security-Policy', SITE_PREVIEW_CSP);
+      },
+    }));
     app.use((req, res) => {
       res.sendFile(path.join(webDist, 'index.html'));
     });

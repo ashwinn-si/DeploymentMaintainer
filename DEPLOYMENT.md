@@ -611,6 +611,8 @@ pm2 reload deployment-maintainer
 ```
 If the dry run ends with `DRY RUN FAILED — do NOT migrate production`, stop: read the reasons, don't run `migrate:up`, and fix or report it (the old code keeps working; the new code reads new fields with defaults, so deploying it before migrating is safe). Do an **Export** (9.2) before the first migration on a live server. To undo the last migration: `npm run migrate:down -w server`. The dry run needs free disk for a second copy of the database. See `server/migrations/README.md`.
 
+> **Uploading sites larger than 2 MB:** on servers set up before site uploads existed, Nginx refuses requests over 2 MB. That affects uploading a folder with images and importing a backup that contains such sites; small pasted pages work without it. Raise `client_max_body_size` to `20m` in the control plane's and the agent's Nginx site (see `deploy/nginx-control.conf` and `deploy/nginx-server.conf`), then `sudo nginx -t && sudo systemctl reload nginx`. A backup file is limited to 20 MB, so export very large sites separately.
+
 On **server 1**, also reload the control plane (its database has no pending migrations today; `npm run migrate:dry-run` is agent-only):
 ```bash
 pm2 reload deployment-control

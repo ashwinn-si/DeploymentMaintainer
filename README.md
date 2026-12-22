@@ -60,6 +60,7 @@ deployed apps through its own Nginx. Adding a server in the dashboard generates 
 - Configurable deploy pipeline: git sync, install, build, PM2 start or restart, health check, Nginx routing,
   plus arbitrary custom steps
 - Three app types, auto-detected from the repo: Node servers (PM2), frontend apps (Vite, React, Astro... built then served by Nginx) and plain static HTML. Static types need no process or port and are served from `PUBLISHED_DIR`
+- **Paste or upload a site** without a GitHub repo: paste one HTML file (for example Claude's output) or separate HTML, CSS and JavaScript, or upload files or a whole folder with images. A live preview next to the editor shows script errors and missing files before you publish. It gets its own folder and URL, stays editable in the app's Files tab, and keeps recent versions for rollback
 - Deploy any branch on demand (update in place or fresh re-clone); duplicate an app to run another branch side by side
 - Live streaming deploy logs (SSE) on the home page, a global Deployments page and a per-deploy detail view, with step timeline, cancel, copy and download; secrets are masked
 - **Staged deploys** (on by default): each deploy builds and smoke-tests in `<app>.staging` while the live version keeps serving, checks disk space first, swaps the folder in only on success and restores the previous version automatically if something fails after the swap (the old copy is deleted once the deploy has fully passed, so only one copy stays on disk). See the [flow diagram](docs/staged-deploys.md)

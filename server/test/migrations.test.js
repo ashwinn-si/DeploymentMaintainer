@@ -313,3 +313,29 @@ test('the real server-settings migration seeds the sequential default once and n
     assert.equal((await col.findOne({ key: 'server' })).deployQueueMode, 'parallel', 'down never discards the operator choice');
   }));
 });
+
+// --- pasted-sites ----------------------------------------------------------------------------
+
+const PASTED_MIGRATION = '20261222173000-pasted-sites.js';
+
+test('the real pasted-sites migration backfills source, adds the indexes and never touches pasted apps', async () => {
+  await withBackupCleanup(() => withMigrationEnv({}, async ({ db }) => {
+    const migration = await import(pathToFileURL(path.join(REAL_MIGRATIONS_DIR, PASTED_MIGRATION)).href);
+    const apps = db.collection('apps');
+    await apps.insertMany([{ name: 'legacy', repoFullName: 'me/a' }, { name: 'page', source: 'paste' }]);
+
+    await migration.up(db);
+    const once = await apps.find({}).toArray();
+    assert.equal(once.find((a) => a.name === 'legacy').source, 'github');
+    assert.equal(once.find((a) => a.name === 'page').source, 'paste');
+    await migration.up(db);
+    assert.deepEqual(await apps.find({}).toArray(), once, 'a second run changes nothing');
+    const names = (await db.collection('siteversions').indexes()).map((i) => i.name).sort();
+    assert.deepEqual(names, ['_id_', 'appId_1_savedAt_-1', 'appId_1_sha_1']);
+
+    await migration.down(db);
+    await migration.down(db); // twice is fine
+    assert.equal('source' in (await apps.findOne({ name: 'legacy' })), false);
+    assert.equal((await apps.findOne({ name: 'page' })).source, 'paste');
+  }));
+});

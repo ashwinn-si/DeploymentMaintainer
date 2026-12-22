@@ -16,6 +16,8 @@ import {
   validateRootDir,
 } from '../lib/validate.js';
 import { serializeAppSummary, serializeDeploymentSummary } from '../lib/serializers.js';
+import { PASTE_BRANCH, normalizeSiteFiles, siteFilesSchema } from '../lib/pastedSite.js';
+import { deleteSiteVersions, getLatestSiteVersion, saveSiteVersion } from '../services/siteVersions.js';
 import { normalizeSteps } from '../steps/index.js';
 import { assertRoutePathFree, routePathFor } from '../services/routePaths.js';
 import { isPortFree } from '../services/ports.js';
@@ -25,6 +27,8 @@ import { startDeployment, getActiveDeploymentId } from '../services/deployer.js'
 const FORMAT = 'deployment-maintainer';
 // Version 2 added per-app rootDir and stagedDeploys; version 1 files are still accepted (defaults fill in).
 const VERSION = 2;
+// Written only when the file holds pasted sites (source + files), so other backups still import on older agents.
+const VERSION_WITH_PASTED = 3;
 
 // --- Shared file shape -------------------------------------------------------
 
@@ -43,7 +47,9 @@ const exportedStepSchema = z.object({
 
 const exportedAppSchema = z.object({
   name: z.string().min(1),
-  repoFullName: z.string().min(1),
+  source: z.enum(['github', 'paste']).optional(),
+  repoFullName: z.string().min(1).nullable().optional(),
+  files: siteFilesSchema.optional(),
   branch: z.string().min(1),
   rootDir: z.string().optional(),
   stagedDeploys: z.boolean().optional(),
@@ -56,7 +62,7 @@ const exportedAppSchema = z.object({
 
 const fileSchema = z.object({
   format: z.literal(FORMAT),
-  version: z.union([z.literal(1), z.literal(2)]),
+  version: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   exportedAt: z.string(),
   apps: z.array(exportedAppSchema),
 });
@@ -74,6 +80,12 @@ async function loadAppsForExport(appIds) {
     if (!mongoose.isValidObjectId(id)) throw new HttpError(400, `Invalid app id: ${id}`);
   }
   return App.find({ _id: { $in: appIds } }).lean();
+}
+
+// Only the newest version travels; the older ones exist for rollbacks, and deployments are not exported.
+async function exportFiles(appId) {
+  const version = await getLatestSiteVersion(appId);
+  return version?.files;
 }
 
 // --- Import preview: conflict detection ---------------------------------------
@@ -110,7 +122,8 @@ async function computeConflictRows(exportedApps) {
 
     return {
       name: a.name,
-      repoFullName: a.repoFullName,
+      source: a.source ?? 'github',
+      repoFullName: a.repoFullName ?? null,
       branch: a.branch,
       rootDir: a.rootDir ?? '',
       kind: a.kind ?? 'node',
@@ -185,15 +198,22 @@ async function validateImportRows(file, rows, decryptedEnvByName, config) {
     }
     namesInBatch.add(finalName);
 
-    const [owner, repo, extra] = String(fileApp.repoFullName).split('/');
-    if (extra !== undefined) throw new HttpError(400, `Invalid repository: "${fileApp.repoFullName}"`);
-    validateOwner(owner);
-    validateRepo(repo);
-    validateRef(fileApp.branch);
+    const pasted = fileApp.source === 'paste';
+    let files = null;
+    if (pasted) {
+      if (!fileApp.files) throw new HttpError(400, `The files of "${row.name}" are missing from the file`);
+      files = normalizeSiteFiles(fileApp.files);
+    } else {
+      const [owner, repo, extra] = String(fileApp.repoFullName).split('/');
+      if (extra !== undefined) throw new HttpError(400, `Invalid repository: "${fileApp.repoFullName}"`);
+      validateOwner(owner);
+      validateRepo(repo);
+      validateRef(fileApp.branch);
+    }
     const rootDir = validateRootDir(fileApp.rootDir ?? '');
     validateNodeVersion(fileApp.nodeVersion);
-    const kind = fileApp.kind ?? 'node';
-    const steps = normalizeSteps(fileApp.steps, { kind });
+    const kind = pasted ? 'static' : fileApp.kind ?? 'node';
+    const steps = normalizeSteps(fileApp.steps, { kind, source: pasted ? 'paste' : 'github' });
 
     const env = decryptedEnvByName.get(row.name);
     validateEnvObject(env);
@@ -228,8 +248,10 @@ async function validateImportRows(file, rows, decryptedEnvByName, config) {
 
     specs.push({
       finalName,
-      repoFullName: fileApp.repoFullName,
-      branch: fileApp.branch,
+      source: pasted ? 'paste' : 'github',
+      files,
+      repoFullName: pasted ? null : fileApp.repoFullName,
+      branch: pasted ? PASTE_BRANCH : fileApp.branch,
       rootDir,
       stagedDeploys: fileApp.stagedDeploys ?? true,
       kind,
@@ -251,9 +273,9 @@ export function createConfigIoRouter(config) {
     const body = exportSchema.parse(req.body);
     const apps = await loadAppsForExport(body.appIds);
 
-    const exportedApps = apps.map((app) => ({
+    const exportedApps = await Promise.all(apps.map(async (app) => ({
       name: app.name,
-      repoFullName: app.repoFullName,
+      ...(app.source === 'paste' ? { source: 'paste', files: await exportFiles(app._id) } : { repoFullName: app.repoFullName }),
       branch: app.branch,
       rootDir: app.rootDir ?? '',
       stagedDeploys: app.stagedDeploys ?? true,
@@ -262,10 +284,10 @@ export function createConfigIoRouter(config) {
       nodeVersion: app.nodeVersion,
       steps: (app.steps || []).map((s) => ({ type: s.type, enabled: s.enabled, config: s.config ?? {} })),
       env: encryptWithPassphrase(decryptAppEnv(config, app.envEncrypted), body.passphrase),
-    }));
+    })));
 
     const exportedAt = new Date().toISOString();
-    const payload = { format: FORMAT, version: VERSION, exportedAt, apps: exportedApps };
+    const payload = { format: FORMAT, version: exportedApps.some((a) => a.source === 'paste') ? VERSION_WITH_PASTED : VERSION, exportedAt, apps: exportedApps };
     const filename = `deployer-config-${exportedAt.slice(0, 10)}.json`;
 
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
@@ -298,6 +320,7 @@ export function createConfigIoRouter(config) {
       for (const spec of specs) {
         const app = await App.create({
           name: spec.finalName,
+          source: spec.source,
           repoFullName: spec.repoFullName,
           branch: spec.branch,
           rootDir: spec.rootDir,
@@ -310,10 +333,12 @@ export function createConfigIoRouter(config) {
           status: 'not_deployed',
         });
         created.push(app);
+        if (spec.files) await saveSiteVersion(app._id, spec.files);
       }
     } catch (err) {
       // All-or-nothing: an import that fails halfway must not leave some of its apps behind.
       await App.deleteMany({ _id: { $in: created.map((a) => a._id) } });
+      await Promise.all(created.map((a) => deleteSiteVersions(a._id)));
       throw err;
     }
 

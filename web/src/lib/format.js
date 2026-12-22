@@ -51,6 +51,11 @@ export function shortSha(sha) {
   return sha ? sha.slice(0, 7) : '—';
 }
 
+// Where an app (or a row describing one) comes from; pasted sites have no repository.
+export function sourceLabel({ repoFullName, branch }) {
+  return repoFullName ? `${repoFullName} @ ${branch}` : 'Pasted or uploaded';
+}
+
 export function githubCommitUrl(repoFullName, sha) {
   return repoFullName && sha ? `https://github.com/${repoFullName}/commit/${sha}` : null;
 }

@@ -73,5 +73,7 @@ flowchart LR
 - **Crash safety:** on startup the agent deletes leftover `.staging` folders from interrupted deploys, and if the swap was
   cut between its two renames (live folder missing, `.previous` present) it moves `.previous` back to live
   (`repairInterruptedSwap`).
+- **Pasted or uploaded sites** (no repository) have a `pasteFiles` step in place of `gitSync`: it fills the staging folder with the saved
+  files, whose content hash is recorded where a commit sha would be. The rest is the static flow below.
 - **Static apps** (Vite, React, plain HTML) have no process or smoke test. They go through the same folder swap, and
   the restore points the `current` release symlink back instead of restarting PM2.

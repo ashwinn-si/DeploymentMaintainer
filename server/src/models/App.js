@@ -22,7 +22,14 @@ const healthSchema = new mongoose.Schema(
 const appSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, unique: true, trim: true },
-    repoFullName: { type: String, required: true },
+    // 'github' = cloned from repoFullName; 'paste' = files pasted or uploaded in the dashboard (see SiteVersion), no repo.
+    // Documents created before this field existed have none, so readers use `app.source ?? 'github'`.
+    source: { type: String, enum: ['github', 'paste'], default: 'github' },
+    repoFullName: {
+      type: String,
+      default: null,
+      required: [function repoRequired() { return this.source !== 'paste'; }, 'repoFullName is required for GitHub apps'],
+    },
     branch: { type: String, required: true },
     kind: { type: String, enum: ['node', 'static'], default: 'node' },
     // Static apps are served straight by Nginx and have no process, so no port.

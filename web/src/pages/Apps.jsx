@@ -44,9 +44,9 @@ function AppRow({ app, index, onDeploy }) {
         </div>
 
         <div className="min-w-0 text-[13px]">
-          <p className="truncate text-fg-secondary">{app.repoFullName}</p>
+          <p className="truncate text-fg-secondary">{app.repoFullName ?? 'Pasted or uploaded'}</p>
           <div className="mt-0.5 flex items-center gap-1.5">
-            <span className="max-w-[120px] truncate rounded bg-accent-soft px-1.5 py-px font-mono text-[11px] text-accent">{app.branch}</span>
+            {app.repoFullName ? <span className="max-w-[120px] truncate rounded bg-accent-soft px-1.5 py-px font-mono text-[11px] text-accent">{app.branch}</span> : null}
             <span className="font-mono text-xs text-muted-fg">{shortSha(app.currentCommitSha)}</span>
           </div>
         </div>
@@ -168,7 +168,7 @@ export function Apps() {
           </>
         }
       >
-        Every GitHub repo deployed on this server.
+        Every app deployed on this server.
       </PageHeader>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

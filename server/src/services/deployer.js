@@ -308,8 +308,9 @@ async function runPipeline(app, deployment, config, controller, opts, log) {
 async function runPipelineSteps(app, deployment, config, controller, opts, log, state) {
   const { branch: branchUsed, mode, sha, rollbackOf, env, previousAppStatus, force } = opts;
 
-  log.info(`${app.name} — ${app.repoFullName}@${branchUsed} (${mode})`, null, { force: true });
-  log.info(`node ${deployment.nodeVersion}  previous sha: ${deployment.previousSha ?? '(none)'}`, null, { force: true });
+  const pasted = app.source === 'paste';
+  log.info(`${app.name} — ${pasted ? 'pasted files' : `${app.repoFullName}@${branchUsed}`} (${mode})`, null, { force: true });
+  log.info(`${pasted ? '' : `node ${deployment.nodeVersion}  `}previous sha: ${deployment.previousSha ?? '(none)'}`, null, { force: true });
   if (mode === 'rollback' && rollbackOf) {
     const target = await Deployment.findById(rollbackOf).select('number').lean();
     log.info(`rolling back to ${sha} from deployment #${target?.number ?? '?'}`, null, { force: true });
@@ -487,7 +488,7 @@ async function runPipelineSteps(app, deployment, config, controller, opts, log, 
 
     // pm2 (node) / publish (static) is where the new version goes live; a later failure leaves it up.
     if (stepDef.type === 'pm2' || stepDef.type === 'publish') pm2Reached = true;
-    if (stepDef.type === 'gitSync' && result?.sha) {
+    if ((stepDef.type === 'gitSync' || stepDef.type === 'pasteFiles') && result?.sha) {
       await Deployment.updateOne({ _id: deployment._id }, { commitSha: result.sha });
       deployment.commitSha = result.sha;
     }
@@ -591,8 +592,9 @@ export async function startDeployment(appId, config, opts = {}) {
       throw new HttpError(409, 'A deployment is already running for this app');
     }
 
-    const branchUsed = branch || app.branch;
-    if (branch && branch !== app.branch) {
+    // Pasted sites have no branches, only the placeholder they were created with.
+    const branchUsed = app.source === 'paste' ? app.branch : branch || app.branch;
+    if (branch && branchUsed !== app.branch) {
       validateRef(branch);
     }
     // Fail before touching deploySeq/status or creating the Deployment doc if

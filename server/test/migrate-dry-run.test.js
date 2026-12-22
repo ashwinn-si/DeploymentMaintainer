@@ -17,6 +17,7 @@ const REAL_FILES = [
   '20261009000100-request-stat-indexes.js',
   '20261009000200-deployment-restored-previous.js',
   '20261212000000-server-settings.js',
+  '20261222173000-pasted-sites.js',
 ];
 
 const silent = () => {};
@@ -135,7 +136,8 @@ test('keep leaves the migrated scratch database in place', async () => {
 
     const scratch = client.db(result.scratchDb);
     assert.equal((await scratch.collection('apps').findOne({ name: 'legacy-a' })).rootDir, '');
-    assert.equal((await scratch.collection('migrations_changelog').countDocuments({})), 5, 'copied changelog + 4 new entries');
+    assert.equal((await scratch.collection('apps').findOne({ name: 'legacy-a' })).source, 'github');
+    assert.equal((await scratch.collection('migrations_changelog').countDocuments({})), 6, 'copied changelog + 5 new entries');
     assert.equal(await db.collection('apps').countDocuments({ rootDir: { $exists: true } }), 1, 'only the seeded app had a rootDir in the source');
     await scratch.dropDatabase();
   });
@@ -181,7 +183,7 @@ test('a migration that throws fails the run, names the file, and still cleans up
       const result = await runDryRun({ mongoUri, databaseName, migrationsDir: dir, log: silent });
 
       assert.equal(result.ok, false);
-      assert.equal(result.pending.length, 5);
+      assert.equal(result.pending.length, 6);
       assert.deepEqual(result.applied, REAL_FILES, 'the real migrations ran before the bad one');
       assert.equal(result.errors.length, 1);
       assert.match(result.errors[0], /20261231000300-explode\.js/);

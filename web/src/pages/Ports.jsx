@@ -6,7 +6,7 @@ import { SkeletonRows } from '../components/ui/Skeleton.jsx';
 import { EmptyState } from '../components/ui/EmptyState.jsx';
 import { StatusPill } from '../components/ui/StatusPill.jsx';
 import { useServer } from '../context/ServerContext.jsx';
-import { formatRelativeTime } from '../lib/format.js';
+import { formatRelativeTime, sourceLabel } from '../lib/format.js';
 
 const POLL_MS = 10000;
 const COLS = 'sm:grid-cols-[84px_minmax(0,1.6fr)_minmax(0,1.2fr)_minmax(0,1.3fr)_110px]';
@@ -64,7 +64,7 @@ function AppCell({ row }) {
     <div className="min-w-0">
       <p className="truncate text-sm font-semibold text-fg">{row.appName}</p>
       <p className="truncate text-xs text-muted-fg">
-        {row.repoFullName} @ {row.branch}
+        {sourceLabel(row)}
       </p>
     </div>
   );

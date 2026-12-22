@@ -127,7 +127,7 @@ export function DeploymentDetail() {
             {status ?? deployment.status}
           </StatusPill>
           <span>
-            {deployment.branch} · {deployment.mode} · node {deployment.nodeVersion}
+            {deployment.repoFullName ? `${deployment.branch} · ${deployment.mode} · node ${deployment.nodeVersion}` : `site files · ${deployment.mode}`}
           </span>
         </span>
       </PageHeader>
@@ -157,7 +157,7 @@ export function DeploymentDetail() {
         <div className="flex items-center gap-3 rounded-lg border border-[var(--success-fg)]/30 bg-[var(--success-bg)] px-4 py-3">
           <Undo2 className="h-4 w-4 shrink-0 text-[var(--success-fg)]" />
           <p className="text-sm text-[var(--text-secondary)]">
-            This deploy failed after the new build went live, so the previous version was restored automatically. The app is serving the commit it had before.
+            This deploy failed after the new build went live, so the previous version was restored automatically. The app is serving the version it had before.
           </p>
         </div>
       ) : null}
@@ -171,7 +171,7 @@ export function DeploymentDetail() {
 
       <div className="card grid grid-cols-1 gap-px overflow-hidden rounded-lg bg-[var(--border)] text-sm sm:grid-cols-2 lg:grid-cols-4 [&>div]:bg-[var(--surface)] [&>div]:px-4 [&>div]:py-3">
         <div>
-          <p className="mb-0.5 text-[13px] text-[var(--text-muted)]">Commit</p>
+          <p className="mb-0.5 text-[13px] text-[var(--text-muted)]">{deployment.repoFullName ? 'Commit' : 'Version'}</p>
           {commitUrl ? (
             <a href={commitUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1 font-mono text-[var(--accent)] hover:underline">
               {shortSha(deployment.commitSha)}
@@ -223,7 +223,7 @@ export function DeploymentDetail() {
         onClose={() => setRollbackOpen(false)}
         onConfirm={handleRollback}
         title="Rollback to this deployment"
-        description={`This creates a new deployment that resets ${deployment.appName} to commit ${shortSha(deployment.commitSha)}, using the app's current environment and steps (not the ones from this deployment).`}
+        description={`This creates a new deployment that resets ${deployment.appName} to ${deployment.repoFullName ? 'commit' : 'version'} ${shortSha(deployment.commitSha)}, using the app's current ${deployment.repoFullName ? 'environment and steps' : 'steps'} (not the ones from this deployment).`}
         confirmLabel="Rollback"
         tone="danger"
         loading={rollingBack}

@@ -46,6 +46,7 @@ export function DuplicateDialog({ open, onClose, app }) {
 
   if (!app) return null;
   const isStatic = app.kind === 'static';
+  const pasted = app.source === 'paste';
 
   const handleSubmit = async () => {
     setLoading(true);
@@ -53,7 +54,7 @@ export function DuplicateDialog({ open, onClose, app }) {
     try {
       const { app: created, deployment } = await api.apps.duplicate(app.id, {
         name: slugify(name),
-        branch,
+        branch: pasted ? undefined : branch,
         port: !isStatic && port ? Number(port) : undefined,
         nodeVersion,
         copyEnv,
@@ -86,6 +87,10 @@ export function DuplicateDialog({ open, onClose, app }) {
       }
     >
       <Input label="New app name" value={name} onChange={(e) => setName(e.target.value)} hint={slugify(name) ? `Slug: ${slugify(name)}` : undefined} />
+      {pasted ? (
+        <p className="text-xs text-[var(--text-muted)]">The copy starts with the files last saved for {app.name}.</p>
+      ) : (
+      <>
       <BranchPicker repoFullName={app.repoFullName} value={branch} onChange={setBranch} />
       <div className="space-y-1.5">
         <span className="text-[13px] font-medium text-[var(--text-muted)]">Root directory</span>
@@ -94,13 +99,15 @@ export function DuplicateDialog({ open, onClose, app }) {
         </div>
         <p className="text-xs text-[var(--text-muted)]">The copy keeps the same root directory. Change it from the app's Overview.</p>
       </div>
+      </>
+      )}
       {isStatic ? null : (
         <>
           <Input label="Port" type="number" value={port} onChange={(e) => setPort(e.target.value)} placeholder="Auto-assigned" />
           <NodeVersionPicker repoFullName={app.repoFullName} branch={branch} rootDir={app.rootDir ?? ''} value={nodeVersion} onChange={setNodeVersion} />
         </>
       )}
-      <Toggle checked={copyEnv} onChange={setCopyEnv} label="Copy environment variables" />
+      {pasted ? null : <Toggle checked={copyEnv} onChange={setCopyEnv} label="Copy environment variables" />}
       <Toggle checked={deployNow} onChange={setDeployNow} label="Deploy immediately" />
       {error ? <p className="text-sm text-[var(--danger-fg)]">{error}</p> : null}
     </Modal>

@@ -4,13 +4,14 @@ import { Toggle } from './ui/Toggle.jsx';
 import { Input } from './ui/Input.jsx';
 import { Button } from './ui/Button.jsx';
 
-const ORDER_BEFORE = ['gitSync', 'nodeSetup', 'writeEnv', 'install', 'build'];
+const ORDER_BEFORE = ['gitSync', 'pasteFiles', 'nodeSetup', 'writeEnv', 'install', 'build'];
 // Static apps route through Nginx before the health check, so the check can see the live site.
 const ORDER_AFTER = { node: ['pm2', 'healthCheck', 'nginx'], static: ['publish', 'nginx', 'healthCheck'] };
-const LOCKED_TYPES = new Set(['gitSync', 'nodeSetup']);
+const LOCKED_TYPES = new Set(['gitSync', 'pasteFiles', 'nodeSetup']);
 
 const LABELS = {
   gitSync: 'Sync repository',
+  pasteFiles: 'Write site files',
   nodeSetup: 'Node.js setup',
   writeEnv: 'Write environment file',
   install: 'Install dependencies',
@@ -111,6 +112,9 @@ export function StepsEditor({ value: rawValue = [], onChange, kind = 'node', por
     onChange(next);
   };
 
+  // Pasted sites have no commands to run, and are published whole.
+  const pasted = value.some((s) => s.type === 'pasteFiles');
+
   const ordered = value.map((step, index) => ({ step, index })).sort((a, b) => priority(a.step.type, kind) - priority(b.step.type, kind));
   const beforeAndCustom = ordered.filter(({ step }) => priority(step.type, kind) <= ORDER_BEFORE.length);
   const after = ordered.filter(({ step }) => priority(step.type, kind) > ORDER_BEFORE.length);
@@ -209,16 +213,20 @@ export function StepsEditor({ value: rawValue = [], onChange, kind = 'node', por
         return <StepRow key={index} step={step} index={index} onToggle={toggleAt} onConfigChange={setConfigAt} />;
       })}
 
+      {pasted ? null : (
       <div className="flex items-start gap-2 rounded-lg bg-[var(--accent-soft)] px-4 py-3 text-xs text-[var(--text-secondary)]">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
         <span>Custom step commands run directly (shell:false) — pipes, <code>&amp;&amp;</code> and other shell operators aren't supported. Use one command per step.</span>
       </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="ghost" size="sm" onClick={addCustom}>
-          <Plus className="h-4 w-4" />
-          Add custom step
-        </Button>
+        {pasted ? null : (
+          <Button type="button" variant="ghost" size="sm" onClick={addCustom}>
+            <Plus className="h-4 w-4" />
+            Add custom step
+          </Button>
+        )}
         <Button type="button" variant="ghost" size="sm" onClick={exportJson}>
           <Download className="h-4 w-4" />
           Export JSON
@@ -264,7 +272,7 @@ export function StepsEditor({ value: rawValue = [], onChange, kind = 'node', por
             </div>
           );
         }
-        if (step.type === 'publish') {
+        if (step.type === 'publish' && !pasted) {
           return (
             <StepRow key={index} step={step} index={index} onToggle={toggleAt} onConfigChange={setConfigAt}>
               {(config, patch) => (
@@ -293,6 +301,7 @@ export function StepsEditor({ value: rawValue = [], onChange, kind = 'node', por
             </StepRow>
           );
         }
+        if (step.type === 'publish') return <StepRow key={index} step={step} index={index} onToggle={toggleAt} onConfigChange={setConfigAt} />;
         return null;
       })}
     </div>

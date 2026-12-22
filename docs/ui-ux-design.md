@@ -531,7 +531,7 @@ Centered 400px card: logo, wordmark, email and password with icons, full-width p
 
 ### 11.4 Apps (`/s/:id`)
 
-- **PageHeader** "Apps" with the subtitle "Every GitHub repo deployed on this server." Actions: **Import** (ghost, links to Server settings backup) and **New app** (primary, links to `/new`).
+- **PageHeader** "Apps" with the subtitle "Every app deployed on this server." Actions: **Import** (ghost, links to Server settings backup) and **New app** (primary, links to `/new`).
 - **Stat row** (1 column, 2 from 640px, 4 from 1024px): Apps (count, "N healthy"), Deploying now (count, "in progress" or "idle"), Last deploy (relative time), Server uptime (since last reboot). Tones: orange, blue, indigo, teal.
 - **Apps list** (card): header row with Name, Source, Status, Last deploy. Each row has a letter avatar (`IconTile`), name, mono URL, repo, branch chip, SHA, status pill (and health pill when monitoring is on), last deploy, and actions: **Deploy** (ghost, small) and **Visit** (static sites only). Below 640px rows stack.
 - **Aside** (280px min): `ActivityPanel` and `ServerHealthCard`.
@@ -539,7 +539,11 @@ Centered 400px card: logo, wordmark, email and password with icons, full-width p
 
 ### 11.5 New app
 
-A single scrolling form of numbered section cards:
+Two choice cards at the top pick the source (`?source=paste` for the second): **GitHub repository** or **Paste or upload**.
+
+**Paste or upload** has two section cards: Files (`SiteWorkspace`) and Name (filled from the page title). Same footer as below. `SiteWorkspace` puts the editor (Upload files, Upload folder, one tab per file, mono textarea) next to `SitePreview`, stacked below 1024px. The preview reruns 600ms after typing stops, in `public/site-preview.html`: a sandboxed frame without `allow-same-origin`, which must never be added. Under it an amber "Problems found" box lists script errors and missing files; clicking `file:line` jumps there in the editor.
+
+**GitHub repository** is a single scrolling form of numbered section cards:
 
 1. Repository
 2. Branch
@@ -556,7 +560,7 @@ Smart defaults: name derived from repo and branch or folder, port and steps fetc
 
 - Header: title, status and health pills, `repo @ branch` subtitle. Actions: Deploy, Restart, Stop, Duplicate (ghost, small) and Delete (danger).
 - Amber banner when newer commits exist, with **Deploy latest**.
-- Underline tabs (stored in `?tab=`): Overview, Environment, Steps, Deployments, Commits, Runtime logs (hidden for static).
+- Underline tabs (stored in `?tab=`): Overview, Environment, Steps, Deployments, Commits, Runtime logs (hidden for static). Pasted or uploaded sites have Overview, Files, Steps and Deployments; Files is the same `SiteWorkspace` with **Save** and **Save & Deploy**.
 - Overview: label and value fields in a grid (13px muted labels), with inline root directory edit and staged deploy toggle.
 - Env and Steps have a save button that enables only when changed.
 - Runtime logs: newest first, with Output and Errors segmented tabs, a code pane and export.

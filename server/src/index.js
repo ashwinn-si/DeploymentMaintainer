@@ -15,6 +15,7 @@ import { createAnalyticsRouter } from './routes/analytics.js';
 import { loadConfig } from './config.js';
 import { connectDB, disconnectDB } from './db.js';
 import { HttpError } from './lib/httpError.js';
+import { requireAuth } from './middleware/auth.js';
 import { recoverInterruptedDeployments } from './services/deployer.js';
 import { startMonitor, stopMonitor } from './services/monitor.js';
 import { startAnalytics, stopAnalytics } from './services/analytics.js';
@@ -24,6 +25,9 @@ export function createApp(config) {
 
   app.set('trust proxy', 1);
   app.use(helmet());
+  // Site uploads, and backups that contain them, need more room than any other request.
+  // Authenticated first, so only the control plane can make the agent buffer that much.
+  app.use(['/api/apps', '/api/config'], requireAuth(config), express.json({ limit: '20mb' }));
   app.use(express.json({ limit: '2mb' }));
 
   app.get('/api/health', (req, res) => {

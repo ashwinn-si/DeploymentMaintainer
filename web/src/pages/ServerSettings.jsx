@@ -12,6 +12,7 @@ import { StatusPill } from '../components/ui/StatusPill.jsx';
 import { ApiError } from '../api.js';
 import { downloadFile } from '../lib/download.js';
 import { useServer } from '../context/ServerContext.jsx';
+import { sourceLabel } from '../lib/format.js';
 
 function SectionCard({ icon: Icon, title, description, children }) {
   return (
@@ -293,7 +294,7 @@ function ImportPanel() {
                     <div>
                       <p className="text-sm font-medium text-[var(--text)]">{row.name}</p>
                       <p className="text-xs text-[var(--text-muted)]">
-                        {row.repoFullName} @ {row.branch}{row.rootDir ? ` · /${row.rootDir}` : ''} · port {row.port}
+                        {sourceLabel(row)}{row.rootDir ? ` · /${row.rootDir}` : ''}{row.port ? ` · port ${row.port}` : ''}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">

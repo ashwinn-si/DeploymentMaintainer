@@ -90,7 +90,9 @@ One per managed server. Served by `server/` on `:3000` behind Nginx on that serv
 
 ```ts
 AppSummary = {
-  id, name, repoFullName, branch, port, nodeVersion,
+  id, name, branch, port, nodeVersion,
+  source: 'github'|'paste',       // 'paste': files pasted or uploaded in the dashboard; always static, `branch` is the placeholder 'pasted'
+  repoFullName: string|null,      // null for pasted sites
   rootDir: string,                // sub-folder of the repo the app lives in, no leading/trailing slash; '' = repo root (shown as '/')
   stagedDeploys: boolean,         // true (default): build/test in <name>.staging and swap in only on success; false: deploy in place
   path: string | null,            // nginx path if nginx step enabled, else null ("localhost only")
@@ -131,12 +133,15 @@ Paths below are relative to `/api` on the agent.
 - `GET /repos/:owner/:repo/detect-project?ref=&root=` → project classification (`classifyProject` result; TypeScript servers report `type: 'node-server'`, `language: 'typescript'` and `buildCommand: 'npm run build'`); `root` optional, same meaning
 - `GET /repos/:owner/:repo/tree?branch=&path=` → `{ path: string /*normalised, '' = repo root*/, directories: [{ name, path /*from repo root*/, hasPackageJson, hasIndexHtml }] }` (directories only, sorted by name; only the first 30 get the two flags, the rest report false; cached ~60s; 400 on an invalid `path`, 404 when the folder does not exist on that branch)
 - `GET /apps` → `{ apps: AppSummary[] }`
-- `GET /apps/defaults?name=&kind=&preset=` (`preset`: `frontend` for static apps, `typescript` for node apps = build step enabled) → `{ steps, port /*next free*/, nodeVersion /*server default*/ }`
+- `GET /apps/defaults?name=&kind=&preset=` (`preset`: `frontend` for static apps, `typescript` for node apps = build step enabled, `paste` with `kind=static` for pasted sites) → `{ steps, port /*next free*/, nodeVersion /*server default*/ }`
 - `POST /apps` body `{ name, repoFullName, branch, rootDir?: string /*default ''*/, port?, nodeVersion, env: [{key,value}], steps, deploy?: boolean }` → `{ app: AppDetail, deployment: DeploymentSummary|null, deployError?: string }` (`deployError` is set when `deploy` was true but the first deploy could not start; the app is still created)
+  **Pasted or uploaded site** (no repository): body `{ source: 'paste', name, files: SiteFile[], steps?, deploy?: boolean }` → same response. `SiteFile = { path, content, encoding?: 'utf8' /*default*/ | 'base64' }`. The files are written to the app's own folder and served exactly as sent (linking CSS/JS to the page, wrapping fragments and so on happens in the dashboard, `web/src/lib/siteFiles.js`). 400 without a non-empty `index.html`, for more than 300 files, duplicates, or a path that is absolute, contains `..`, a hidden segment or `node_modules`; 413 above 8 MB decoded. Steps: `pasteFiles` (first, always on), `publish`, `nginx`, `healthCheck`. Requests to `/apps` and `/config` may be up to 20 MB
+- `GET /apps/:id/files` → `{ version: { files: SiteFile[], sha, savedAt } }` (these sites only, else 409): the content last saved. `sha` identifies the content and is what `commitSha` / `currentCommitSha` hold for them, so `sha !== currentCommitSha` means it is not live yet
+- `PATCH /apps/:id/files` body `{ files: SiteFile[], deploy?: boolean }` → `{ version, deployment: DeploymentSummary|null, deployError?: string }` (replaces all files; live only after a deploy). The live version and the 10 most recent deployed ones are kept; rolling back to an older one fails with a clear error
 - `GET /apps/:id` → `{ app: AppDetail }`
-- `PATCH /apps/:id` body any of `{ branch, rootDir, port, nodeVersion, env, steps, stagedDeploys }` → `{ app: AppDetail }` (name immutable; a changed `rootDir` applies from the next deploy)
+- `PATCH /apps/:id` body any of `{ branch, rootDir, port, nodeVersion, env, steps, stagedDeploys }` → `{ app: AppDetail }` (name immutable; a changed `rootDir` applies from the next deploy; `branch` / `rootDir` are a 400 for pasted sites)
 - `DELETE /apps/:id` body `{ confirmName }` → `{ ok: true }`
-- `POST /apps/:id/duplicate` body `{ name, branch, rootDir? /*default: the source app's*/, port?, nodeVersion?, copyEnv: boolean, deploy?: boolean }` → `{ app, deployment|null, deployError?: string }`
+- `POST /apps/:id/duplicate` body `{ name, branch /*optional for pasted sites, whose saved files are copied*/, rootDir? /*default: the source app's*/, port?, nodeVersion?, copyEnv: boolean, deploy?: boolean }` → `{ app, deployment|null, deployError?: string }`
 - `POST /apps/:id/deploy` body `{ branch?, mode: 'update'|'fresh', force?: boolean /* ignore failures of install/build/custom/healthCheck steps */ }` → `{ deployment: DeploymentSummary }` (409 if one is running)
   **Staged pipeline** (apps with `stagedDeploys !== false`, the default; `PATCH /apps/:id { stagedDeploys: false }` deploys in place as before):
   1. *Preflight*: needs free disk >= live folder x 1.2 + 500 MB, otherwise the deployment fails with `Not enough disk space for a staged deploy: need ~X, have Y free`, every step `skipped`, and nothing (folder, process, app status) is touched. Stale `<name>.staging` / `<name>.previous` folders are cleared.
@@ -172,8 +177,8 @@ Paths below are relative to `/api` on the agent.
 - `GET /settings/deploy` → `{ deployQueueMode: 'sequential'|'parallel', queued: number }`. `sequential` (default) builds one deployment at a time; others get status `queued` (the app keeps its status until it starts). `parallel` starts every deploy at once.
 - `PATCH /settings/deploy` body `{ deployQueueMode }` → same shape. Switching to `parallel` starts everything waiting in the queue. A queued deployment can be cancelled with `POST /deployments/:id/cancel`.
 - `GET /settings/info` → `{ github: { login, scopes, rateLimitRemaining } | { error }, appsDir, nginxEnabled, domainHint: null, serverId, hostname }`
-- `POST /config/export` body `{ appIds?: string[], passphrase }` → JSON file download (`application/json`, attachment). File `version: 2`: each app also carries `rootDir` and `stagedDeploys`; version 1 files (without them) still import, defaulting to `''` and `true`
-- `POST /config/import/preview` body `{ file: object, passphrase }` → `{ rows: [{ name, repoFullName, branch, rootDir, port, conflict: null|'name'|'port', suggestedName }] }`
+- `POST /config/export` body `{ appIds?: string[], passphrase }` → JSON file download (`application/json`, attachment). File `version: 2`: each app also carries `rootDir` and `stagedDeploys`; version 1 files (without them) still import, defaulting to `''` and `true`. A file that contains pasted sites is `version: 3`: those apps carry `source: 'paste'` and `files: SiteFile[]` (the last saved content) instead of `repoFullName`
+- `POST /config/import/preview` body `{ file: object, passphrase }` → `{ rows: [{ name, source, repoFullName /*null for pasted sites*/, branch, rootDir, port, conflict: null|'name'|'port', suggestedName }] }`
 - `POST /config/import` body `{ file, passphrase, rows: [{ name /*original*/, action: 'skip'|'create', newName? }], deploy?: boolean }` → `{ created: AppSummary[], deployments: DeploymentSummary[], deployErrors?: [{ app, message }] }` (all-or-nothing: if creating any app fails, none are kept)
 - `GET /analytics?range=1h|24h|7d|30d&apps=<id,id,...>` (`range` default `24h`; `apps` default all apps; a malformed id is a 400) → request counts per app, counted from Nginx access logs and stored per server (hourly buckets, kept 90 days):
   ```

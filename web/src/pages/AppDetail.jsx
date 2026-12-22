@@ -18,10 +18,11 @@ import { DuplicateDialog } from '../components/DuplicateDialog.jsx';
 import { RootDirModal, displayRootDir } from '../components/RootDirPicker.jsx';
 import { DeploymentRow } from '../components/DeploymentRow.jsx';
 import { CommitHistory } from '../components/CommitHistory.jsx';
+import { SiteFilesTab } from '../components/SiteFilesTab.jsx';
 import { ApiError } from '../api.js';
 import { LogExport } from '../components/LogExport.jsx';
 import { useServer } from '../context/ServerContext.jsx';
-import { formatBytes, formatDuration, formatRelativeTime, shortSha, githubCommitUrl, publicUrl } from '../lib/format.js';
+import { formatBytes, formatDuration, formatRelativeTime, shortSha, githubCommitUrl, publicUrl, sourceLabel } from '../lib/format.js';
 
 const TABS = [
   { value: 'overview', label: 'Overview' },
@@ -33,6 +34,18 @@ const TABS = [
 ];
 // Static sites have no process, so no runtime logs.
 const STATIC_TABS = TABS.filter((t) => t.value !== 'logs');
+// Pasted sites have no repository or build either, so no environment and no commits; their files are edited here.
+const PASTED_TABS = [
+  { value: 'overview', label: 'Overview' },
+  { value: 'files', label: 'Files' },
+  { value: 'steps', label: 'Steps' },
+  { value: 'deployments', label: 'Deployments' },
+];
+
+function tabsFor(app) {
+  if (app?.source === 'paste') return PASTED_TABS;
+  return app?.kind === 'static' ? STATIC_TABS : TABS;
+}
 
 function Field({ label, children }) {
   return (
@@ -74,8 +87,11 @@ function CopyButton({ text, label }) {
 function OverviewTab({ app, serverUrl, onEditRootDir, editingRootDir, onToggleStaged, togglingStaged }) {
   const commitUrl = githubCommitUrl(app.repoFullName, app.currentCommitSha);
   const fullUrl = publicUrl(serverUrl, app.path);
+  const pasted = app.source === 'paste';
   return (
     <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+      {pasted ? <Field label="Source">Pasted or uploaded</Field> : (
+      <>
       <Field label="Repository">
         <a href={`https://github.com/${app.repoFullName}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-[var(--accent)] hover:underline">
           {app.repoFullName}
@@ -96,6 +112,8 @@ function OverviewTab({ app, serverUrl, onEditRootDir, editingRootDir, onToggleSt
           </button>
         </span>
       </Field>
+      </>
+      )}
       <Field label="Staged deploys">
         <span className="flex flex-col gap-1">
           <Toggle
@@ -111,7 +129,7 @@ function OverviewTab({ app, serverUrl, onEditRootDir, editingRootDir, onToggleSt
           </span>
         </span>
       </Field>
-      <Field label="Commit">
+      <Field label={pasted ? 'Version' : 'Commit'}>
         {commitUrl ? (
           <a href={commitUrl} target="_blank" rel="noreferrer" className="font-mono text-[var(--accent)] hover:underline">
             {shortSha(app.currentCommitSha)}
@@ -211,7 +229,7 @@ export function AppDetail() {
   const [commitsLoading, setCommitsLoading] = useState(false);
   const [commitsError, setCommitsError] = useState(null);
 
-  const tab = TABS.some((t) => t.value === searchParams.get('tab')) ? searchParams.get('tab') : 'overview';
+  const tab = tabsFor(app).some((t) => t.value === searchParams.get('tab')) ? searchParams.get('tab') : 'overview';
   const setTab = (value) => setSearchParams((prev) => ({ ...Object.fromEntries(prev), tab: value }));
 
   const load = useCallback(async () => {
@@ -396,17 +414,18 @@ export function AppDetail() {
           </StatusPill>
           {app.healthMonitoring ? <StatusPill tone={app.health?.ok ? 'success' : 'danger'}>{app.health?.ok ? 'healthy' : 'unhealthy'}</StatusPill> : null}
           <span>
-            {app.repoFullName} @ {app.branch}
+            {sourceLabel(app)}
           </span>
         </span>
       </PageHeader>
 
       {updates && updates.behindBy > 0 ? <UpdateBanner app={app} updates={updates} onDeploy={() => setDeployOpen(true)} /> : null}
 
-      <Tabs tabs={app.kind === 'static' ? STATIC_TABS : TABS} value={tab} onChange={setTab} />
+      <Tabs tabs={tabsFor(app)} value={tab} onChange={setTab} />
 
       <GlassCard variant="mid">
         {tab === 'overview' ? <OverviewTab app={app} serverUrl={server?.url} onEditRootDir={() => setRootDirOpen(true)} editingRootDir={busy === 'rootDir'} onToggleStaged={handleToggleStaged} togglingStaged={busy === 'staged'} /> : null}
+        {tab === 'files' ? <SiteFilesTab app={app} /> : null}
         {tab === 'environment' ? (
           <div className="space-y-4">
             <EnvEditorSaveable initial={app.env} onSave={handleSaveEnv} busy={busy === 'env'} />

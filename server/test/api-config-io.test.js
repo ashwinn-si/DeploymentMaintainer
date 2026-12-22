@@ -278,7 +278,7 @@ test('a version-1 export without rootDir/stagedDeploys still imports, defaulting
     assert.equal(importRes.body.created[0].rootDir, '');
     assert.equal(importRes.body.created[0].stagedDeploys, true);
 
-    const unknownVersion = await agent.post('/api/config/import/preview').send({ file: { ...oldFile, version: 3 }, passphrase: 'pw12345678' });
+    const unknownVersion = await agent.post('/api/config/import/preview').send({ file: { ...oldFile, version: 99 }, passphrase: 'pw12345678' });
     assert.equal(unknownVersion.status, 400);
 
     const badRoot = { ...file, apps: file.apps.map((a) => ({ ...a, rootDir: '../x' })) };

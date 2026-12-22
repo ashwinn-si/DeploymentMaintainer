@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import * as gitSync from './gitSync.js';
+import * as pasteFiles from './pasteFiles.js';
 import * as nodeSetup from './nodeSetup.js';
 import * as writeEnv from './writeEnv.js';
 import * as install from './install.js';
@@ -19,19 +20,23 @@ import {
   refinable,
 } from '../lib/validate.js';
 
-export const REGISTRY = { gitSync, nodeSetup, writeEnv, install, build, custom, pm2, healthCheck, nginx, publish };
+export const REGISTRY = { gitSync, pasteFiles, nodeSetup, writeEnv, install, build, custom, pm2, healthCheck, nginx, publish };
 
 // The 3b runner must call run() for these even when `enabled: false` so they
 // can react to being turned off (nginx removes a now-stale route file).
 export const ALWAYS_INVOKE = new Set(['nginx']);
 
 // The admin can't disable these from the steps editor.
-const ALWAYS_ENABLED = new Set(['gitSync', 'nodeSetup']);
+const ALWAYS_ENABLED = new Set(['gitSync', 'pasteFiles', 'nodeSetup']);
+
+// Pasted sites are served exactly as pasted: nothing to install, build or run.
+const PASTE_STEP_TYPES = new Set(['pasteFiles', 'publish', 'nginx', 'healthCheck']);
 
 const commandConfigSchema = z.object({ command: z.string().min(1).optional() }).passthrough();
 
 const STEP_CONFIG_SCHEMAS = {
   gitSync: z.object({}).passthrough(),
+  pasteFiles: z.object({}).passthrough(),
   nodeSetup: z.object({}).passthrough(),
   writeEnv: z
     .object({ filename: z.string().min(1).optional().refine(refinable(validateEnvFilename), { message: 'Invalid env filename' }) })
@@ -71,8 +76,13 @@ const STEP_CONFIG_SCHEMAS = {
 };
 
 // preset (static only): 'html' = files as-is; 'frontend' = install + build (Vite, CRA, Astro...) then publish.
+// 'paste' = files pasted in the dashboard, so no repository and no Node at all.
 // preset (node only): 'typescript' = compile with the build step before pm2 starts the output.
 export function defaultSteps(name, kind = 'node', preset = 'html') {
+  if (kind === 'static' && preset === 'paste') {
+    const shared = defaultSteps(name, 'static').filter((s) => PASTE_STEP_TYPES.has(s.type));
+    return [{ type: 'pasteFiles', enabled: true, config: {} }, ...shared];
+  }
   if (kind === 'static') {
     const build = preset === 'frontend';
     return [
@@ -123,7 +133,7 @@ function validateStepConfig(rawType, rawConfig, index) {
   return result.data;
 }
 
-export function normalizeSteps(rawSteps, { kind = 'node' } = {}) {
+export function normalizeSteps(rawSteps, { kind = 'node', source = 'github' } = {}) {
   if (!Array.isArray(rawSteps) || rawSteps.length === 0) {
     throw new HttpError(400, 'steps must be a non-empty array');
   }
@@ -139,11 +149,20 @@ export function normalizeSteps(rawSteps, { kind = 'node' } = {}) {
     return { type: raw.type, enabled, config };
   });
 
-  if (normalized[0].type !== 'gitSync') {
-    throw new HttpError(400, 'gitSync must be the first step');
-  }
-  if (!normalized.some((s) => s.type === 'nodeSetup')) {
-    throw new HttpError(400, 'nodeSetup step is required');
+  if (source === 'paste') {
+    if (normalized[0].type !== 'pasteFiles') throw new HttpError(400, 'pasteFiles must be the first step');
+    const unsupported = normalized.find((s, i) => !PASTE_STEP_TYPES.has(s.type) || (i > 0 && s.type === 'pasteFiles'));
+    if (unsupported) throw new HttpError(400, `Pasted sites cannot use the ${unsupported.type} step here`);
+  } else {
+    if (normalized[0].type !== 'gitSync') {
+      throw new HttpError(400, 'gitSync must be the first step');
+    }
+    if (normalized.some((s) => s.type === 'pasteFiles')) {
+      throw new HttpError(400, 'pasteFiles is only for pasted sites');
+    }
+    if (!normalized.some((s) => s.type === 'nodeSetup')) {
+      throw new HttpError(400, 'nodeSetup step is required');
+    }
   }
   if (kind === 'static') {
     if (!normalized.some((s) => s.type === 'publish' && s.enabled)) {

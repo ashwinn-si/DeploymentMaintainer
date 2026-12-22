@@ -28,6 +28,8 @@ import * as system from '../services/system.js';
 import { getCommitsBehind, getCommitWindow, getLatestCommits } from '../services/github.js';
 import { startDeployment, getActiveDeploymentId, getQueuePosition } from '../services/deployer.js';
 import { getCachedBehindBy } from '../services/updateCheck.js';
+import { PASTE_BRANCH, normalizeSiteFiles, siteFilesSchema } from '../lib/pastedSite.js';
+import { deleteSiteVersions, getLatestSiteVersion, saveSiteVersion } from '../services/siteVersions.js';
 import { queryDate, queryLimit, queryString } from '../lib/query.js';
 import { logDir, listLogFiles, selectFiles, filterLines, describeRotation } from '../services/runtimeLogs.js';
 
@@ -42,7 +44,8 @@ const stepInputSchema = z.object({
 
 const rootDirSchema = z.string().optional().refine(refinable(validateRootDir), { message: 'Invalid root directory' });
 
-const createAppSchema = z.object({
+const createGithubAppSchema = z.object({
+  source: z.literal('github').optional(),
   name: z.string(),
   kind: z.enum(['node', 'static']).optional(),
   repoFullName: z.string().min(1),
@@ -54,6 +57,17 @@ const createAppSchema = z.object({
   steps: z.array(stepInputSchema).optional(),
   deploy: z.boolean().optional(),
 });
+
+// A pasted site: always static, so no repository, port, Node version or environment.
+const createPastedAppSchema = z.object({
+  source: z.literal('paste'),
+  name: z.string(),
+  files: siteFilesSchema,
+  steps: z.array(stepInputSchema).optional(),
+  deploy: z.boolean().optional(),
+});
+
+const patchFilesSchema = z.object({ files: siteFilesSchema, deploy: z.boolean().optional() });
 
 const patchAppSchema = z.object({
   branch: z.string().min(1).optional(),
@@ -69,7 +83,8 @@ const deleteAppSchema = z.object({ confirmName: z.string() });
 
 const duplicateAppSchema = z.object({
   name: z.string(),
-  branch: z.string().min(1),
+  // Required for GitHub apps; pasted sites have no branches.
+  branch: z.string().min(1).optional(),
   rootDir: rootDirSchema,
   port: z.number().int().optional(),
   nodeVersion: z.string().min(1).optional(),
@@ -174,6 +189,39 @@ function assertNodeApp(app, action) {
   }
 }
 
+function serializeSiteVersion(version) {
+  return {
+    files: version?.files ?? [],
+    sha: version?.sha ?? null,
+    savedAt: version ? version.savedAt.toISOString() : null,
+  };
+}
+
+// An app without its files could never deploy, so a failed save takes the new app back out.
+async function createPastedApp(config, { name, steps, files, stagedDeploys }) {
+  const app = await App.create({
+    name,
+    source: 'paste',
+    branch: PASTE_BRANCH,
+    kind: 'static',
+    nodeVersion: config.DEFAULT_NODE_VERSION,
+    envEncrypted: encryptJSON(config, {}),
+    steps,
+    stagedDeploys,
+  });
+  try {
+    await saveSiteVersion(app._id, files);
+  } catch (err) {
+    await App.deleteOne({ _id: app._id });
+    throw err;
+  }
+  return app;
+}
+
+function assertPastedApp(app) {
+  if (app.source !== 'paste') throw new HttpError(409, 'This app is deployed from GitHub; its files are not edited here');
+}
+
 async function findAppOr404(id) {
   if (!mongoose.isValidObjectId(id)) throw new HttpError(404, 'App not found');
   const app = await App.findById(id);
@@ -231,16 +279,26 @@ export function createAppsRouter(config) {
     const name = typeof req.query.name === 'string' && req.query.name.length > 0 ? req.query.name : 'my-app';
     const kind = req.query.kind === 'static' ? 'static' : 'node';
     const port = kind === 'static' ? null : await allocatePort(config);
-    const preset = ['frontend', 'typescript'].includes(req.query.preset) ? req.query.preset : 'html';
+    const preset = ['frontend', 'typescript', 'paste'].includes(req.query.preset) ? req.query.preset : 'html';
     res.json({ kind, steps: defaultSteps(name, kind, preset), port, nodeVersion: config.DEFAULT_NODE_VERSION });
   });
 
   router.post('/', async (req, res) => {
-    const body = createAppSchema.parse(req.body);
+    const pasted = req.body?.source === 'paste';
+    const body = (pasted ? createPastedAppSchema : createGithubAppSchema).parse(req.body);
     validateAppName(body.name);
 
     const existing = await App.findOne({ name: body.name });
     if (existing) throw new HttpError(409, `An app named "${body.name}" already exists`);
+
+    if (pasted) {
+      const files = normalizeSiteFiles(body.files);
+      const steps = normalizeSteps(body.steps?.length ? body.steps : defaultSteps(body.name, 'static', 'paste'), { kind: 'static', source: 'paste' });
+      await assertRoutePathFree(body.name, steps);
+      const app = await createPastedApp(config, { name: body.name, steps, files });
+      const { deployment, deployError } = await maybeStartDeploy(app, body.deploy, config);
+      return res.status(201).json({ app: await buildAppDetail(app, config), deployment, ...(deployError ? { deployError } : {}) });
+    }
 
     const kind = body.kind ?? 'node';
     const envObj = envArrayToObject(body.env ?? []);
@@ -275,6 +333,9 @@ export function createAppsRouter(config) {
     const body = patchAppSchema.parse(req.body);
     const app = await findAppOr404(req.params.id);
 
+    if (app.source === 'paste' && (body.branch !== undefined || body.rootDir !== undefined)) {
+      throw new HttpError(400, 'Pasted sites have no repository, so no branch or root directory');
+    }
     if (body.branch !== undefined) {
       validateRef(body.branch);
       app.branch = body.branch;
@@ -299,7 +360,7 @@ export function createAppsRouter(config) {
       app.envEncrypted = encryptJSON(config, envObj);
     }
     if (body.steps !== undefined) {
-      const steps = normalizeSteps(body.steps, { kind: app.kind });
+      const steps = normalizeSteps(body.steps, { kind: app.kind, source: app.source });
       await assertRoutePathFree(app.name, steps, { excludeId: app._id });
       app.steps = steps;
     }
@@ -343,6 +404,7 @@ export function createAppsRouter(config) {
     }
 
     await Deployment.deleteMany({ appId: app._id });
+    await deleteSiteVersions(app._id);
     await App.deleteOne({ _id: app._id });
 
     res.json({ ok: true });
@@ -351,6 +413,8 @@ export function createAppsRouter(config) {
   router.post('/:id/duplicate', async (req, res) => {
     const body = duplicateAppSchema.parse(req.body);
     const source = await findAppOr404(req.params.id);
+    const pasted = source.source === 'paste';
+    if (!pasted && !body.branch) throw new HttpError(400, 'branch is required');
 
     validateAppName(body.name);
     const existing = await App.findOne({ name: body.name });
@@ -368,27 +432,50 @@ export function createAppsRouter(config) {
       const copied = decryptAppEnv(config, source.envEncrypted);
       if ('PORT' in copied) envEncrypted = encryptJSON(config, { ...copied, PORT: String(port) });
     }
-    const steps = normalizeSteps(JSON.parse(JSON.stringify(source.steps)), { kind });
+    const steps = normalizeSteps(JSON.parse(JSON.stringify(source.steps)), { kind, source: source.source });
     // A copy must not inherit the original's URL path, or Nginx would serve only one of them.
     for (const step of steps) {
       if (step.type === 'nginx') step.config = { ...step.config, path: `/${body.name}` };
     }
     await assertRoutePathFree(body.name, steps);
 
-    const app = await App.create({
-      name: body.name,
-      repoFullName: source.repoFullName,
-      branch: body.branch,
-      rootDir: body.rootDir === undefined ? (source.rootDir ?? '') : validateRootDir(body.rootDir),
-      kind,
-      port,
-      nodeVersion,
-      envEncrypted,
-      steps,
-    });
+    let app;
+    if (pasted) {
+      const version = await getLatestSiteVersion(source._id);
+      if (!version) throw new HttpError(409, 'This site has no saved files to copy');
+      app = await createPastedApp(config, { name: body.name, steps, files: version.files });
+    } else {
+      app = await App.create({
+        name: body.name,
+        repoFullName: source.repoFullName,
+        branch: body.branch,
+        rootDir: body.rootDir === undefined ? (source.rootDir ?? '') : validateRootDir(body.rootDir),
+        kind,
+        port,
+        nodeVersion,
+        envEncrypted,
+        steps,
+      });
+    }
 
     const { deployment, deployError } = await maybeStartDeploy(app, body.deploy, config);
     res.status(201).json({ app: await buildAppDetail(app, config), deployment, ...(deployError ? { deployError } : {}) });
+  });
+
+  // The files of a pasted site as last saved, which is not necessarily what is live (compare sha with currentCommitSha).
+  router.get('/:id/files', async (req, res) => {
+    const app = await findAppOr404(req.params.id);
+    assertPastedApp(app);
+    res.json({ version: serializeSiteVersion(await getLatestSiteVersion(app._id)) });
+  });
+
+  router.patch('/:id/files', async (req, res) => {
+    const body = patchFilesSchema.parse(req.body);
+    const app = await findAppOr404(req.params.id);
+    assertPastedApp(app);
+    const version = await saveSiteVersion(app._id, normalizeSiteFiles(body.files));
+    const { deployment, deployError } = await maybeStartDeploy(app, body.deploy, config);
+    res.json({ version: serializeSiteVersion(version), deployment, ...(deployError ? { deployError } : {}) });
   });
 
   router.post('/:id/deploy', async (req, res) => {
@@ -432,6 +519,9 @@ export function createAppsRouter(config) {
   // Commit timeline around the deployed commit, each commit annotated with its latest deployment (if any).
   router.get('/:id/commits', async (req, res) => {
     const app = await findAppOr404(req.params.id);
+    if (!app.repoFullName) {
+      return res.json({ deployed: null, missing: false, neverDeployed: !app.currentCommitSha, newer: [], newerTotal: 0, older: [] });
+    }
     const [owner, repo] = app.repoFullName.split('/');
 
     if (!app.currentCommitSha) {

@@ -21,6 +21,7 @@ operations: `DEPLOYMENT.md`. API shapes: `docs/api-contract.md`. Staged-deploy f
 ```bash
 npm test                              # every workspace (needs MongoDB on 127.0.0.1:27017; pm2/fnm/sudo are faked)
 npm test -w server                    # just the agent
+npm test -w web                       # site upload and preview logic (no database needed)
 npm run build                         # web build (also the UI check; there is no browser/preview step)
 npm run drift:check -w server         # fails if models changed without a snapshot (also runs inside npm test)
 npm run migrate:status -w server

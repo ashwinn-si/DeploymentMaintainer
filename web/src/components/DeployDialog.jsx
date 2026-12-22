@@ -33,6 +33,7 @@ export function DeployDialog({ open, onClose, app }) {
 
   if (!app) return null;
 
+  const pasted = app.source === 'paste';
   const enabledSteps = app.steps?.filter((s) => s.enabled) ?? [];
 
   const handleDeploy = async () => {
@@ -66,6 +67,10 @@ export function DeployDialog({ open, onClose, app }) {
         </>
       }
     >
+      {pasted ? (
+        <p className="text-sm text-[var(--text-secondary)]">Publishes the files last saved in the Files tab.</p>
+      ) : (
+        <>
       <BranchPicker repoFullName={app.repoFullName} value={branch} onChange={setBranch} />
 
       <div className="space-y-2">
@@ -99,6 +104,8 @@ export function DeployDialog({ open, onClose, app }) {
           </span>
         </span>
       </label>
+        </>
+      )}
 
       {enabledSteps.length ? (
         <div className="space-y-2">

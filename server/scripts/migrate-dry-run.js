@@ -19,6 +19,7 @@ import App from '../src/models/App.js';
 import Deployment from '../src/models/Deployment.js';
 import RequestStat from '../src/models/RequestStat.js';
 import AnalyticsOffset from '../src/models/AnalyticsOffset.js';
+import SiteVersion from '../src/models/SiteVersion.js';
 
 const SERVER_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CHANGELOG = 'migrations_changelog';
@@ -26,7 +27,7 @@ const BATCH_SIZE = 500;
 const MAX_EXAMPLES = 5;
 const MAX_DB_NAME_BYTES = 63;
 
-const MODELS = [App, Deployment, RequestStat, AnalyticsOffset];
+const MODELS = [App, Deployment, RequestStat, AnalyticsOffset, SiteVersion];
 
 function timestamp(date = new Date()) {
   const p = (n) => String(n).padStart(2, '0');

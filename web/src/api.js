@@ -133,6 +133,9 @@ export function serverApi(serverId) {
       remove: (id, confirmName) => del(`/apps/${id}`, { confirmName }),
       duplicate: (id, body) => post(`/apps/${id}/duplicate`, body),
       deploy: (id, body) => post(`/apps/${id}/deploy`, body),
+      // Pasted sites only: { version: { files: [{ path, content, encoding }], sha, savedAt } }.
+      files: (id) => get(`/apps/${id}/files`),
+      updateFiles: (id, body) => patch(`/apps/${id}/files`, body),
       restart: (id) => post(`/apps/${id}/restart`),
       stop: (id) => post(`/apps/${id}/stop`),
       updates: (id) => get(`/apps/${id}/updates`),

@@ -233,10 +233,29 @@ function nextDeployNumber(appId) {
   return n;
 }
 
-function makeApp({ id, name, repoFullName, branch, rootDir = '', port, nodeVersion, nginxPath, status, healthy, envExtra = [] }) {
+// Files of pasted sites by app id.
+const siteFiles = new Map();
+
+function makeSiteFiles(files = []) {
+  if (!files.some((f) => f.path === 'index.html' && f.content.trim())) throw new MockHttpError(400, 'The site needs an index.html with some content');
+  return { files, sha: sha(), savedAt: new Date().toISOString() };
+}
+
+function pastedSteps(path) {
+  return [
+    { type: 'pasteFiles', enabled: true, config: {} },
+    { type: 'publish', enabled: true, config: { staticDir: '.' } },
+    { type: 'nginx', enabled: true, config: { path, stripPrefix: true, serveStatic: true } },
+    { type: 'healthCheck', enabled: false, config: { path: '/', timeoutSec: 30, intervalSec: 2, autoRollback: true } },
+  ];
+}
+
+function makeApp({ id, name, source = 'github', repoFullName, branch, rootDir = '', port, nodeVersion, nginxPath, status, healthy, envExtra = [] }) {
   return {
     id,
     name,
+    source,
+    kind: source === 'paste' ? 'static' : 'node',
     repoFullName,
     branch,
     rootDir,
@@ -283,7 +302,7 @@ function makeDeployment({ app, mode = 'update', status, branch, ageMinutes, roll
   const durationMs = status === 'queued' || status === 'running' ? null : 8000 + Math.round(Math.random() * 40000);
   const finishedAt =
     status === 'queued' || status === 'running' ? null : new Date(startedAt.getTime() + (durationMs ?? 0)).toISOString();
-  const steps = defaultSteps(app.path).map((s, idx) => ({
+  const steps = (app.source === 'paste' ? app.steps : defaultSteps(app.path)).map((s, idx) => ({
     id: `${idx}-${s.type}`,
     type: s.type,
     label: s.type,
@@ -822,8 +841,8 @@ function validateAppInput(body, { isCreate }) {
     } else if (apps.some((a) => a.name === body.name)) {
       issues.push({ path: ['name'], message: 'An app with this name already exists' });
     }
-    if (!body.repoFullName) issues.push({ path: ['repoFullName'], message: 'Repo is required' });
-    if (!body.branch) issues.push({ path: ['branch'], message: 'Branch is required' });
+    if (body.source !== 'paste' && !body.repoFullName) issues.push({ path: ['repoFullName'], message: 'Repo is required' });
+    if (body.source !== 'paste' && !body.branch) issues.push({ path: ['branch'], message: 'Branch is required' });
   }
   if (body.port !== undefined && body.port !== null) {
     const conflict = apps.find((a) => a.port === body.port && a.id !== body.id);
@@ -981,16 +1000,18 @@ function agentRoute(pathname, method, body, query) {
 
   if (pathname === '/api/apps' && method === 'POST') {
     validateAppInput(body, { isCreate: true });
+    const pasted = body.source === 'paste';
     const usedPorts = new Set(apps.map((a) => a.port));
     let port = body.port ?? 4001;
     while (usedPorts.has(port)) port++;
     const app = makeApp({
       id: uid('app'),
       name: body.name,
-      repoFullName: body.repoFullName,
-      branch: body.branch,
+      source: pasted ? 'paste' : 'github',
+      repoFullName: pasted ? null : body.repoFullName,
+      branch: pasted ? 'pasted' : body.branch,
       rootDir: body.rootDir ?? '',
-      port,
+      port: pasted ? null : port,
       nodeVersion: body.nodeVersion || '20',
       nginxPath: `/${body.name}`,
       status: 'not_deployed',
@@ -998,6 +1019,10 @@ function agentRoute(pathname, method, body, query) {
     });
     app.env = body.env?.length ? body.env : app.env;
     app.steps = body.steps?.length ? body.steps : app.steps;
+    if (pasted) {
+      app.steps = pastedSteps(app.path);
+      siteFiles.set(app.id, makeSiteFiles(body.files));
+    }
     apps.push(app);
     let deployment = null;
     if (body.deploy) {
@@ -1032,17 +1057,18 @@ function agentRoute(pathname, method, body, query) {
   const dupMatch = pathname.match(/^\/api\/apps\/([^/]+)\/duplicate$/);
   if (dupMatch && method === 'POST') {
     const source = findApp(dupMatch[1]);
-    validateAppInput({ name: body.name, repoFullName: source.repoFullName, branch: body.branch }, { isCreate: true });
+    validateAppInput({ name: body.name, source: source.source, repoFullName: source.repoFullName, branch: body.branch }, { isCreate: true });
     const usedPorts = new Set(apps.map((a) => a.port));
     let port = body.port ?? source.port + 1;
     while (usedPorts.has(port)) port++;
     const app = makeApp({
       id: uid('app'),
       name: body.name,
+      source: source.source,
       repoFullName: source.repoFullName,
       branch: body.branch ?? source.branch,
       rootDir: body.rootDir ?? source.rootDir ?? '',
-      port,
+      port: source.source === 'paste' ? null : port,
       nodeVersion: body.nodeVersion || source.nodeVersion,
       nginxPath: `/${body.name}`,
       status: 'not_deployed',
@@ -1050,6 +1076,7 @@ function agentRoute(pathname, method, body, query) {
     });
     app.env = body.copyEnv ? source.env : [{ key: 'NODE_ENV', value: 'production' }];
     app.steps = source.steps;
+    if (siteFiles.has(source.id)) siteFiles.set(app.id, siteFiles.get(source.id));
     apps.push(app);
     let deployment = null;
     if (body.deploy) {
@@ -1060,6 +1087,23 @@ function agentRoute(pathname, method, body, query) {
       ensureRunnerStarted(deployment.id);
     }
     return { app, deployment };
+  }
+
+  const filesMatch = pathname.match(/^\/api\/apps\/([^/]+)\/files$/);
+  if (filesMatch && (method === 'GET' || method === 'PATCH')) {
+    const app = findApp(filesMatch[1]);
+    if (app.source !== 'paste') throw new MockHttpError(409, 'This app is deployed from GitHub; its files are not edited here');
+    if (method === 'GET') return { version: siteFiles.get(app.id) };
+    siteFiles.set(app.id, makeSiteFiles(body.files));
+    let deployment = null;
+    if (body.deploy && !app.activeDeploymentId) {
+      deployment = makeDeployment({ app, status: 'queued', mode: 'update', ageMinutes: 0 });
+      app.status = 'deploying';
+      app.activeDeploymentId = deployment.id;
+      entriesByDeployment.set(deployment.id, []);
+      ensureRunnerStarted(deployment.id);
+    }
+    return { version: siteFiles.get(app.id), deployment };
   }
 
   const deployMatch = pathname.match(/^\/api\/apps\/([^/]+)\/deploy$/);
@@ -1092,7 +1136,7 @@ function agentRoute(pathname, method, body, query) {
 
   const updatesMatch = pathname.match(/^\/api\/apps\/([^/]+)\/updates$/);
   if (updatesMatch && method === 'GET') {
-    findApp(updatesMatch[1]);
+    if (findApp(updatesMatch[1]).source === 'paste') return { behindBy: 0, commits: [] };
     return { behindBy: 2, commits: [
       { sha: sha(), message: 'fix: handle empty payload', author: 'ashwinn-si', date: new Date(Date.now() - 3600e3).toISOString() },
       { sha: sha(), message: 'feat: add health route', author: 'ashwinn-si', date: new Date(Date.now() - 7200e3).toISOString() },

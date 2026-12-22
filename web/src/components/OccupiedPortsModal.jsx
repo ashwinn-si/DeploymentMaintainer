@@ -5,6 +5,7 @@ import { StatusPill } from './ui/StatusPill.jsx';
 import { Button } from './ui/Button.jsx';
 import { Loader } from './ui/Loader.jsx';
 import { useServer } from '../context/ServerContext.jsx';
+import { sourceLabel } from '../lib/format.js';
 
 const COMMON_PORTS = [3000, 3001, 3002, 3003, 3004, 3005, 4000, 4001, 5000, 5001, 8000, 8080, 8888, 9000];
 
@@ -133,7 +134,7 @@ export function OccupiedPortsModal({ open, onClose, onSelectPort, currentPort })
                               {row.conflict ? <StatusPill tone="danger">conflict</StatusPill> : null}
                             </div>
                             <p className="truncate text-xs text-[var(--text-muted)]">
-                              {row.repoFullName} @ {row.branch} {row.path ? `· ${row.path}` : ''}
+                              {sourceLabel(row)} {row.path ? `· ${row.path}` : ''}
                             </p>
                           </div>
                         </div>

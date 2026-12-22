@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { PlusCircle, Plug, Server, FileCode2, Package, Sparkles, AlertTriangle } from 'lucide-react';
+import { PlusCircle, Plug, Server, FileCode2, Package, Sparkles, AlertTriangle, ClipboardPaste, GitBranch } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader.jsx';
 import { Input } from '../components/ui/Input.jsx';
 import { Button } from '../components/ui/Button.jsx';
+import { FormSection } from '../components/ui/FormSection.jsx';
 import { Spinner } from '../components/ui/Spinner.jsx';
 import { RepoPicker } from '../components/RepoPicker.jsx';
 import { BranchPicker } from '../components/BranchPicker.jsx';
@@ -13,34 +14,10 @@ import { NodeVersionPicker } from '../components/NodeVersionPicker.jsx';
 import { EnvEditor } from '../components/EnvEditor.jsx';
 import { StepsEditor } from '../components/StepsEditor.jsx';
 import { OccupiedPortsModal } from '../components/OccupiedPortsModal.jsx';
+import { PasteSiteForm } from '../components/PasteSiteForm.jsx';
 import { ApiError } from '../api.js';
 import { useServer } from '../context/ServerContext.jsx';
-
-function slugify(input) {
-  return (input || '')
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 40);
-}
-
-function Section({ step, title, description, children }) {
-  return (
-    <section className="card rounded-lg p-5">
-      <div className="mb-4 flex items-start gap-3">
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-xs font-semibold text-[var(--accent)]">
-          {step}
-        </span>
-        <div>
-          <h2 className="text-base font-semibold text-[var(--text)]">{title}</h2>
-          {description ? <p className="text-xs text-[var(--text-muted)]">{description}</p> : null}
-        </div>
-      </div>
-      {children}
-    </section>
-  );
-}
+import { slugify } from '../lib/slug.js';
 
 const PRESETS = [
   { value: 'node', icon: Server, title: 'Node server', text: 'Runs under PM2 on its own port; Nginx proxies to it.' },
@@ -106,7 +83,47 @@ function DetectionBanner({ detected, status, preset }) {
   );
 }
 
+const SOURCES = [
+  { value: 'github', icon: GitBranch, title: 'GitHub repository', text: 'Clone a repo and deploy one of its branches.' },
+  { value: 'paste', icon: ClipboardPaste, title: 'Paste or upload', text: 'Paste HTML or upload a folder, preview it and publish it. No repo needed.' },
+];
+
 export function NewApp() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const source = searchParams.get('source') === 'paste' ? 'paste' : 'github';
+
+  return (
+    <div className="space-y-6">
+      <PageHeader icon={PlusCircle} eyebrow="Deploy" title="New App">
+        Deploy a GitHub repo, or paste or upload a site.
+      </PageHeader>
+
+      <div role="group" aria-label="Where the app comes from" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {SOURCES.map(({ value, icon: Icon, title, text }) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={source === value}
+            onClick={() => setSearchParams(value === 'github' ? {} : { source: value }, { replace: true })}
+            className={`flex items-start gap-3 rounded-lg border p-4 text-left transition ${
+              source === value ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--border)] hover:border-[var(--border-strong)]'
+            }`}
+          >
+            <Icon className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent)]" />
+            <span>
+              <span className="block text-sm font-medium text-[var(--text)]">{title}</span>
+              <span className="block text-xs text-[var(--text-muted)]">{text}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {source === 'paste' ? <PasteSiteForm /> : <GithubAppForm />}
+    </div>
+  );
+}
+
+function GithubAppForm() {
   const navigate = useNavigate();
   const { api, serverPath } = useServer();
   // node = PM2 process; frontend = build then serve static files; html = serve files as-is.
@@ -240,16 +257,12 @@ export function NewApp() {
   };
 
   return (
-    <div className="space-y-6">
-      <PageHeader icon={PlusCircle} eyebrow="Deploy" title="New App">
-        Pick a repo, configure the pipeline, and deploy.
-      </PageHeader>
-
-      <Section step={1} title="Repository" description="Pick the GitHub repo to deploy.">
+    <>
+      <FormSection step={1} title="Repository" description="Pick the GitHub repo to deploy.">
         <RepoPicker value={repoFullName} onChange={(v) => { presetTouched.current = false; setRepoFullName(v); setBranch(''); setRootDir(''); }} />
-      </Section>
+      </FormSection>
 
-      <Section step={2} title="Branch" description="Which branch this app tracks.">
+      <FormSection step={2} title="Branch" description="Which branch this app tracks.">
         <BranchPicker
           repoFullName={repoFullName}
           value={branch}
@@ -259,13 +272,13 @@ export function NewApp() {
             setRootDir('');
           }}
         />
-      </Section>
+      </FormSection>
 
-      <Section step={3} title="Root directory" description="The folder that contains the app. Leave it at / unless this repo holds several projects.">
+      <FormSection step={3} title="Root directory" description="The folder that contains the app. Leave it at / unless this repo holds several projects.">
         <RootDirPicker repoFullName={repoFullName} branch={branch} value={rootDir} onChange={setRootDir} />
-      </Section>
+      </FormSection>
 
-      <Section step={4} title="Project type" description="How this app is built and served.">
+      <FormSection step={4} title="Project type" description="How this app is built and served.">
         <div className="space-y-3">
         <DetectionBanner detected={detected} status={detectStatus} preset={preset} />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -290,9 +303,9 @@ export function NewApp() {
           ))}
         </div>
         </div>
-      </Section>
+      </FormSection>
 
-      <Section step={5} title={isStatic ? 'Name' : 'Name & port'} description="The name becomes the folder name and, if routed, the URL path.">
+      <FormSection step={5} title={isStatic ? 'Name' : 'Name & port'} description="The name becomes the folder name and, if routed, the URL path.">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input
             label="App name"
@@ -333,7 +346,7 @@ export function NewApp() {
           </div>
           )}
         </div>
-      </Section>
+      </FormSection>
 
       <OccupiedPortsModal
         open={showPortsModal}
@@ -346,22 +359,22 @@ export function NewApp() {
       />
 
       {needsNode ? (
-        <Section step={6} title="Node version">
+        <FormSection step={6} title="Node version">
           <NodeVersionPicker repoFullName={repoFullName} branch={branch} rootDir={rootDir} value={nodeVersion} onChange={setNodeVersion} />
-        </Section>
+        </FormSection>
       ) : null}
 
       {preset === 'html' ? null : (
-      <Section step={7} title="Environment variables" description={isStatic ? 'Baked into the build (VITE_*, REACT_APP_*...), so changing them needs a redeploy.' : undefined}>
+      <FormSection step={7} title="Environment variables" description={isStatic ? 'Baked into the build (VITE_*, REACT_APP_*...), so changing them needs a redeploy.' : undefined}>
         <EnvEditor value={env} onChange={setEnv} />
-      </Section>
+      </FormSection>
       )}
 
-      <Section step={8} title="Deploy steps" description="What runs, in order, on every deploy.">
+      <FormSection step={8} title="Deploy steps" description="What runs, in order, on every deploy.">
         {steps.length ? <StepsEditor value={steps} kind={kind} port={port || null} onChange={(v) => { setStepsTouched(true); setSteps(v); }} /> : (
           <p className="text-sm text-[var(--text-muted)]">Pick a name to load the default pipeline.</p>
         )}
-      </Section>
+      </FormSection>
 
       {formError ? <p className="text-sm text-[var(--danger-fg)]">{formError}</p> : null}
 
@@ -373,6 +386,6 @@ export function NewApp() {
           Create &amp; Deploy
         </Button>
       </div>
-    </div>
+    </>
   );
 }
