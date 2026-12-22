@@ -4,6 +4,11 @@ Read **AGENTS.md** first: repo map, commands and the mandatory database migratio
 naming/shape/idempotency, dry run before `migrate:up`). UI follows `style.md`; verify UI changes with `npm run build`
 and code review, not a browser preview.
 
+**Any change to the frontend (`web/`) must also be made, committed and pushed in the admin controller repo
+(`~/projects/adminControlPannel`).** Follow the rule below:
+
+@rule.md
+
 <!-- mongoose-drift:start -->
 ## mongoose-drift — Mongoose Schema Versioning
 

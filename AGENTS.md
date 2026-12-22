@@ -86,6 +86,8 @@ type/default/enum/required, new index or collection) **must ship with all of the
   document must check `req.auth.source`. Keep `docs/api-contract.md` (central bearer section) in sync.
 - Errors from agent auth failures must surface as 502 to the browser (the UI treats 401 as "logged out").
 - The deploy lock is in memory: never run the agent in PM2 cluster mode.
+- **Every frontend change in `web/` must also be ported to the admin controller repo (`~/projects/adminControlPannel`),
+  committed and pushed there.** Read `rule.md` before touching `web/`.
 - UI work follows `style.md`. Verify with `npm run build` and code review; no browser previews.
 - Staged deploys (`app.stagedDeploys !== false`) build in `<app>.staging` and swap folders; code that touches app folders
   must use `appWorkDir(config, app)` (`server/src/lib/appEnv.js`) / `state.repoDir` / `state.appDir`, never hard-code
